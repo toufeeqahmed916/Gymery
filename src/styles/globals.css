@@ -1,0 +1,275 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+/* Dark mode is class-based: <html class="dark"> (owner app optional, member card page default) */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ------------------------------------------------------------------
+ * Gymery design tokens — CLAUDE.md §6 (Premium Purple)
+ * Raw values live in :root / .dark, Tailwind maps them below.
+ * ------------------------------------------------------------------ */
+
+:root {
+  /* Neutrals — light */
+  --bg: #f6f5fb;
+  --surface: #ffffff;
+  --surface-2: #f1eff8;
+  --border: #e9e6f2;
+  --ink: #15121f;
+  --ink-2: #4a4659;
+  --ink-3: #8a869b; /* "muted" text in the spec */
+
+  /* Status (fg + soft bg) */
+  --success: #16a34a;
+  --success-soft: #e8f7ee;
+  --warning: #f59e0b;
+  --warning-soft: #fef4e2;
+  --danger: #e5484d;
+  --danger-soft: #fdecec;
+  --info: #3b82f6;
+  --info-soft: #eaf2ff;
+
+  /* Brand */
+  --primary: #6741ee;
+  --primary-ink: #ffffff;
+  --primary-soft: #f5f2ff;
+
+  /* Gradients */
+  --gradient-hero: linear-gradient(140deg, #8b6cff 0%, #6741ee 45%, #4a27c9 100%);
+  --gradient-hero-glow: radial-gradient(
+    120% 80% at 0% 0%,
+    rgba(255, 255, 255, 0.18) 0%,
+    rgba(255, 255, 255, 0) 60%
+  );
+  --gradient-dark-hero: linear-gradient(160deg, #2a1b5e 0%, #15102b 60%, #0d0b14 100%);
+
+  /* Shadows (light) */
+  --shadow-card: 0 1px 2px rgba(21, 18, 31, 0.04), 0 8px 24px rgba(21, 18, 31, 0.06);
+  --shadow-hero: 0 18px 40px -12px rgba(103, 65, 238, 0.55);
+  --shadow-nav: 0 12px 32px rgba(21, 18, 31, 0.18);
+
+  /* Urdu stack, swapped in for lang="ur" (see base layer) */
+  --font-urdu-stack: 'Noto Nastaliq Urdu', 'Plus Jakarta Sans Variable', serif;
+
+  color-scheme: light;
+}
+
+.dark {
+  --bg: #0c0a12;
+  --surface: #16131f;
+  --surface-2: #1f1b2b;
+  --border: #2b2639;
+  --ink: #f6f4ff;
+  --ink-2: #c9c4db;
+  --ink-3: #8e89a3;
+
+  --success: #34d399;
+  --success-soft: rgba(52, 211, 153, 0.14);
+  --warning: #fbbf24;
+  --warning-soft: rgba(251, 191, 36, 0.14);
+  --danger: #f87171;
+  --danger-soft: rgba(248, 113, 113, 0.14);
+  --info: #60a5fa;
+  --info-soft: rgba(96, 165, 250, 0.14);
+
+  --primary: #7c5cfa;
+  --primary-soft: rgba(124, 92, 250, 0.16);
+
+  /* Dark mode: no heavy shadows, rely on borders */
+  --shadow-card: 0 0 0 1px var(--border);
+  --shadow-hero: 0 18px 40px -16px rgba(103, 65, 238, 0.45);
+  --shadow-nav: 0 12px 32px rgba(0, 0, 0, 0.5);
+
+  color-scheme: dark;
+}
+
+@theme {
+  /* Fonts — real vars (not inline) so Urdu can override them */
+  --font-display:
+    'Bricolage Grotesque Variable', 'Plus Jakarta Sans Variable', system-ui, sans-serif;
+  --font-sans: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
+  --font-latin: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
+  --font-brand: 'Bricolage Grotesque Variable', system-ui, sans-serif; /* wordmark, never swapped */
+  --font-urdu: 'Noto Nastaliq Urdu', serif;
+
+  /* Type scale (§6.1) */
+  --text-display-xl: 44px;
+  --text-display-xl--line-height: 48px;
+  --text-display-xl--font-weight: 700;
+  --text-display-xl--letter-spacing: -0.02em;
+  --text-display-lg: 34px;
+  --text-display-lg--line-height: 40px;
+  --text-display-lg--font-weight: 700;
+  --text-display-lg--letter-spacing: -0.02em;
+  --text-h1: 24px;
+  --text-h1--line-height: 30px;
+  --text-h1--font-weight: 700;
+  --text-h2: 18px;
+  --text-h2--line-height: 24px;
+  --text-h2--font-weight: 600;
+  --text-title: 16px;
+  --text-title--line-height: 22px;
+  --text-title--font-weight: 600;
+  --text-body: 14px;
+  --text-body--line-height: 20px;
+  --text-caption: 12px;
+  --text-caption--line-height: 16px;
+  --text-caption--font-weight: 500;
+  --text-micro: 11px;
+  --text-micro--line-height: 14px;
+  --text-micro--font-weight: 600;
+  --text-micro--letter-spacing: 0.04em;
+
+  /* Brand purple scale (replaces Tailwind's default purple) */
+  --color-purple-50: #f5f2ff;
+  --color-purple-100: #ece6ff;
+  --color-purple-200: #d9ccff;
+  --color-purple-300: #bba5ff;
+  --color-purple-400: #9b7bff;
+  --color-purple-500: #7c5cfa;
+  --color-purple-600: #6741ee;
+  --color-purple-700: #5530d4;
+  --color-purple-800: #4426ab;
+  --color-purple-900: #2e1a75;
+  --color-purple-950: #1a0f45;
+
+  /* Chart categorical (§6.2) */
+  --color-chart-1: #6741ee;
+  --color-chart-2: #f97316;
+  --color-chart-3: #22c55e;
+  --color-chart-4: #ec4899;
+  --color-chart-5: #3b82f6;
+  --color-chart-6: #f5b700;
+
+  --color-whatsapp: #25d366;
+
+  /* Radius (§6.3) */
+  --radius-control: 14px; /* inputs, buttons */
+  --radius-tile: 18px; /* inner tiles */
+  --radius-card: 24px;
+  --radius-hero: 28px;
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@theme inline {
+  /* Gymery semantic colours */
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-primary-soft: var(--primary-soft);
+
+  /* shadcn/ui names mapped onto Gymery tokens */
+  --color-background: var(--bg);
+  --color-foreground: var(--ink);
+  --color-card: var(--surface);
+  --color-card-foreground: var(--ink);
+  --color-popover: var(--surface);
+  --color-popover-foreground: var(--ink);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-ink);
+  --color-secondary: var(--surface-2);
+  --color-secondary-foreground: var(--ink);
+  --color-muted: var(--surface-2);
+  --color-muted-foreground: var(--ink-3);
+  --color-accent: var(--primary-soft);
+  --color-accent-foreground: var(--primary);
+  --color-destructive: var(--danger);
+  --color-border: var(--border);
+  --color-input: var(--border);
+  --color-ring: #9b7bff;
+
+  --radius-sm: 10px;
+  --radius-md: var(--radius-control);
+  --radius-lg: var(--radius-tile);
+  --radius-xl: var(--radius-card);
+
+  --shadow-card: var(--shadow-card);
+  --shadow-hero: var(--shadow-hero);
+  --shadow-nav: var(--shadow-nav);
+}
+
+/* ------------------------------------------------------------------ */
+
+@utility bg-gradient-hero {
+  background-image: var(--gradient-hero-glow), var(--gradient-hero);
+}
+
+@utility bg-gradient-dark-hero {
+  background-image: var(--gradient-dark-hero);
+}
+
+/* Numbers: always LTR + tabular (charts and numbers stay LTR in Urdu) */
+@utility num {
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-variant-numeric: tabular-nums;
+}
+
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--border);
+  }
+
+  html {
+    -webkit-tap-highlight-color: transparent;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-bg font-sans text-body text-ink antialiased;
+    min-height: 100dvh;
+  }
+
+  /* Urdu: Nastaliq for all text, +10% line-height on every type token */
+  html[lang='ur'] {
+    --font-sans: var(--font-urdu-stack);
+    --font-display: var(--font-urdu-stack);
+    --text-display-xl--line-height: 52.8px;
+    --text-display-lg--line-height: 44px;
+    --text-h1--line-height: 33px;
+    --text-h2--line-height: 26.4px;
+    --text-title--line-height: 24.2px;
+    --text-body--line-height: 22px;
+    --text-caption--line-height: 17.6px;
+    --text-micro--line-height: 15.4px;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-purple-400);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* Numbers inside Urdu screens keep Latin fonts (unlayered so it beats font-* utilities):
+   big display amounts use the display face, everything else the body face. */
+html[lang='ur'] .num {
+  font-family: var(--font-latin);
+}
+html[lang='ur'] .num.font-display {
+  font-family: var(--font-brand);
+}

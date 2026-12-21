@@ -1,0 +1,15 @@
+import { createBrowserRouter } from 'react-router'
+
+// Every route is code-split (CLAUDE.md §12: login route < 200 KB JS gzip).
+// Phase 3 adds /login, /get-access, /forgot, /reset, /change-password, guards,
+// /app (owner), /admin (super admin) and /m/:token (public member card).
+export const router = createBrowserRouter([
+  {
+    path: '/',
+    lazy: () => import('@/features/dev/FoundationPage').then((m) => ({ Component: m.default })),
+  },
+  {
+    path: '*',
+    lazy: () => import('@/components/shared/NotFoundPage').then((m) => ({ Component: m.default })),
+  },
+])

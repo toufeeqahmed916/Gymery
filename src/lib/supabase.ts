@@ -1,0 +1,17 @@
+import { createClient } from '@supabase/supabase-js'
+import { env } from './env'
+
+// Anon key only. The service role key must never reach the client (CLAUDE.md §11).
+// DB types are generated in Phase 2 (`supabase gen types typescript`).
+const url = env.VITE_SUPABASE_URL
+const anonKey = env.VITE_SUPABASE_ANON_KEY
+
+if (!url || !anonKey) {
+  throw new Error(
+    'Missing VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY — copy .env.example to .env.local',
+  )
+}
+
+export const supabase = createClient(url, anonKey, {
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+})

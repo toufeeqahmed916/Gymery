@@ -1,0 +1,42 @@
+{
+  "app": {
+    "name": "Gymery",
+    "tagline": "Run your gym with ease",
+    "pitch": "Your gym's fees, members and growth on one phone, in Urdu and English, with WhatsApp reminders in one tap.",
+    "poweredBy": "Powered by Gymery"
+  },
+  "common": {
+    "language": "Language",
+    "theme": "Theme",
+    "light": "Light",
+    "dark": "Dark",
+    "back": "Back",
+    "goHome": "Go home"
+  },
+  "lang": {
+    "en": "English",
+    "ur": "اردو"
+  },
+  "foundation": {
+    "badge": "Phase 0 · Foundation",
+    "heroLabel": "Collected this month",
+    "heroSub": "of {{expected}} expected · {{percent}}% · {{days}} days left",
+    "today": "Today in Pakistan: {{date}}",
+    "fontsTitle": "Fonts",
+    "fontsBody": "Display, body and Urdu fonts are loaded offline.",
+    "primaryAction": "Primary button"
+  },
+  "status": {
+    "active": "Active",
+    "expiring": "Expiring",
+    "expired": "Expired",
+    "frozen": "Frozen"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "body": "This page does not exist."
+  },
+  "errors": {
+    "generic": "Something went wrong. Please try again."
+  }
+}
