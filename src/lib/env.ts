@@ -1,18 +1,40 @@
-import { z } from 'zod'
+// Public env values (bundled into the app). Kept dependency-free on purpose:
+// this module loads on the login route, which must stay small (§12).
+const raw = import.meta.env
 
-const schema = z.object({
-  VITE_SUPABASE_URL: z.url().optional(),
-  VITE_SUPABASE_ANON_KEY: z.string().min(1).optional(),
-  VITE_SALES_WHATSAPP: z.string().optional(),
-  VITE_APP_URL: z.url().optional(),
-})
-
-const parsed = schema.safeParse(import.meta.env)
-
-if (!parsed.success) {
-  console.error('Invalid environment variables', z.treeifyError(parsed.error))
+const isUrl = (value: unknown): value is string => {
+  if (typeof value !== 'string' || !value) return false
+  try {
+    new URL(value)
+    return true
+  } catch {
+    return false
+  }
 }
 
-export const env = parsed.success ? parsed.data : {}
+const url = (key: string) => {
+  const value: unknown = raw[key]
+  if (value === undefined || value === '') return undefined
+  if (!isUrl(value)) {
+    console.error(`Invalid environment variable ${key}: not a URL`)
+    return undefined
+  }
+  return value
+}
 
-export const APP_URL = env.VITE_APP_URL ?? window.location.origin
+const text = (key: string) => {
+  const value: unknown = raw[key]
+  return typeof value === 'string' && value.trim() ? value.trim() : undefined
+}
+
+export const env = {
+  VITE_SUPABASE_URL: url('VITE_SUPABASE_URL'),
+  VITE_SUPABASE_ANON_KEY: text('VITE_SUPABASE_ANON_KEY'),
+  VITE_SALES_WHATSAPP: text('VITE_SALES_WHATSAPP'),
+  VITE_APP_URL: url('VITE_APP_URL'),
+}
+
+export const APP_URL = (env.VITE_APP_URL ?? window.location.origin).replace(/\/+$/, '')
+
+/** Founder's WhatsApp number for "Get Gymery" / "Contact Gymery" buttons. */
+export const SALES_WHATSAPP = env.VITE_SALES_WHATSAPP ?? ''

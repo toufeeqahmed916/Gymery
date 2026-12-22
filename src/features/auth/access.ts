@@ -1,0 +1,15 @@
+import { daysLeft } from '@/lib/format'
+import type { Gym } from './session'
+
+export type GymAccess =
+  | { kind: 'active'; daysToEnd: number }
+  | { kind: 'read_only'; daysToEnd: number }
+  | { kind: 'suspended'; daysToEnd: number }
+
+/** Read-only when the subscription has ended even before the nightly job runs (§8). */
+export function gymAccess(gym: Pick<Gym, 'status' | 'subscription_end'>): GymAccess {
+  const daysToEnd = daysLeft(gym.subscription_end)
+  if (gym.status === 'suspended') return { kind: 'suspended', daysToEnd }
+  if (gym.status === 'read_only' || daysToEnd < 0) return { kind: 'read_only', daysToEnd }
+  return { kind: 'active', daysToEnd }
+}

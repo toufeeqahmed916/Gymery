@@ -1,0 +1,156 @@
+import { queryOptions } from '@tanstack/react-query'
+import { redirect } from 'react-router'
+import i18n, { LANGUAGES, type Language } from '@/lib/i18n'
+import { queryClient } from '@/lib/query-client'
+import { supabase } from '@/lib/supabase'
+import type { Tables } from '@/types/database'
+
+export type Profile = Tables<'profiles'>
+export type Gym = Tables<'gyms'>
+
+export type AuthState = {
+  userId: string
+  email: string
+  profile: Profile
+  /** The gym this owner runs. Null for the super admin. */
+  gym: Gym | null
+}
+
+async function loadAuthState(): Promise<AuthState | null> {
+  const { data } = await supabase.auth.getSession()
+  const user = data.session?.user
+  if (!user) return null
+
+  const [profileRes, gymRes] = await Promise.all([
+    supabase.from('profiles').select('*').eq('id', user.id).single(),
+    supabase.from('gyms').select('*').eq('owner_id', user.id).maybeSingle(),
+  ])
+  if (profileRes.error) throw profileRes.error
+  if (gymRes.error) throw gymRes.error
+
+  return { userId: user.id, email: user.email ?? '', profile: profileRes.data, gym: gymRes.data }
+}
+
+export const authKeys = { state: ['auth', 'state'] as const }
+
+export const authStateQuery = queryOptions({
+  queryKey: authKeys.state,
+  queryFn: loadAuthState,
+  staleTime: 60_000,
+  networkMode: 'online',
+})
+
+export const getAuthState = () => queryClient.ensureQueryData(authStateQuery)
+
+/** Re-reads the session, profile and gym (after sign-in, password change …). */
+export const refreshAuthState = () => queryClient.fetchQuery({ ...authStateQuery, staleTime: 0 })
+
+// Keep the cached state in step with Supabase Auth. Supabase warns against
+// awaiting its own calls inside this callback, so the refetch is deferred.
+supabase.auth.onAuthStateChange((event) => {
+  if (event === 'SIGNED_OUT') {
+    queryClient.clear()
+    return
+  }
+  if (event === 'SIGNED_IN' || event === 'USER_UPDATED') {
+    setTimeout(() => void queryClient.invalidateQueries({ queryKey: authKeys.state }), 0)
+  }
+})
+
+// Language is chosen on the device and saved on the profile (§6.7).
+i18n.on('languageChanged', (lang) => {
+  const state = queryClient.getQueryData<AuthState | null>(authKeys.state)
+  if (!state || state.profile.language === lang) return
+  if (!(LANGUAGES as readonly string[]).includes(lang)) return
+  void supabase
+    .from('profiles')
+    .update({ language: lang as Language })
+    .eq('id', state.userId)
+})
+
+export async function signOut() {
+  await supabase.auth.signOut()
+  queryClient.clear()
+}
+
+// ---------------------------------------------------------------- routing
+
+/** Where a signed-in user belongs (§11 route guards). */
+export function homePath(state: AuthState | null): string {
+  if (!state) return '/login'
+  if (state.profile.must_change_password) return '/change-password'
+  if (state.profile.is_super_admin) return '/admin'
+  if (!state.gym) return '/no-gym'
+  if (!state.gym.setup_done) return '/setup'
+  return '/app'
+}
+
+// ---------------------------------------------------------------- loaders
+
+export async function rootLoader() {
+  throw redirect(homePath(await getAuthState()))
+}
+
+/** Login / forgot: signed-in users go straight to their home. */
+export async function guestLoader() {
+  const state = await getAuthState()
+  if (state) throw redirect(homePath(state))
+  return null
+}
+
+export async function signedInLoader() {
+  const state = await getAuthState()
+  if (!state) throw redirect('/login')
+  return state
+}
+
+export async function changePasswordLoader() {
+  const state = await signedInLoader()
+  if (!state.profile.must_change_password) throw redirect(homePath(state))
+  return state
+}
+
+export async function adminLoader() {
+  const state = await getAuthState()
+  if (!state || state.profile.must_change_password || !state.profile.is_super_admin) {
+    throw redirect(homePath(state))
+  }
+  return state
+}
+
+// The admin panel shows when each gym last used Gymery. Written at most every 10 min.
+let lastTouch = 0
+function touchLastActive(gymId: string) {
+  if (Date.now() - lastTouch < 10 * 60_000) return
+  lastTouch = Date.now()
+  void supabase
+    .from('gyms')
+    .update({ last_active_at: new Date().toISOString() })
+    .eq('id', gymId)
+    .then(({ error }) => {
+      // read-only gyms refuse writes; that is expected
+      if (error && error.code !== '42501') console.warn('last_active_at', error.message)
+    })
+}
+
+export async function ownerLoader() {
+  const state = await getAuthState()
+  if (homePath(state) !== '/app') throw redirect(homePath(state))
+  const owner = state as AuthState & { gym: Gym }
+  touchLastActive(owner.gym.id)
+  return owner
+}
+
+export async function setupLoader() {
+  const state = await getAuthState()
+  if (homePath(state) !== '/setup') throw redirect(homePath(state))
+  const owner = state as AuthState & { gym: Gym }
+  touchLastActive(owner.gym.id)
+  return owner
+}
+
+export async function noGymLoader() {
+  const state = await getAuthState()
+  if (homePath(state) !== '/no-gym') throw redirect(homePath(state))
+  return state
+}

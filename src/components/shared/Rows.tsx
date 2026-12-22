@@ -32,7 +32,9 @@ export function MemberRow({
     >
       <Avatar name={name} src={photoUrl} />
       <div className="min-w-0 flex-1">
-        <p className="truncate text-title text-ink">{name}</p>
+        <p dir="auto" className="truncate text-title text-ink rtl:text-end">
+          {name}
+        </p>
         <p className="truncate text-caption text-ink-3">{subline}</p>
       </div>
       {trailing && <div className="shrink-0 text-end">{trailing}</div>}

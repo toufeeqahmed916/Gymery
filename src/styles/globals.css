@@ -337,6 +337,23 @@
       inset 0 1px 0 #fff,
       0 1px 0 rgba(26, 1, 32, 0.55);
   }
+
+  /* Destructive confirm (suspend gym …): calm brick red, same 3D recipe */
+  .btn-3d-danger {
+    color: #fff;
+    background-image:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0) 55%),
+      linear-gradient(180deg, #cc4a3c 0%, #b23427 100%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.22),
+      0 4px 0 #7e2219,
+      0 12px 22px -8px rgba(126, 34, 25, 0.5);
+  }
+  .btn-3d-danger:active:not(:disabled) {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.18),
+      0 1px 0 #7e2219;
+  }
 }
 
 @layer base {
@@ -394,4 +411,13 @@ html[lang='ur'] .num {
 html[lang='ur'] .num.font-display,
 html[lang='ur'] .num.font-brand {
   font-family: var(--font-brand);
+}
+
+/* Nastaliq dots reach far above/below the line box; truncate (overflow hidden) would clip them.
+   Grow the clip box vertically without moving the layout. */
+html[lang='ur'] .truncate,
+html[lang='ur'] .line-clamp-1,
+html[lang='ur'] .line-clamp-2 {
+  padding-block: 0.4em;
+  margin-block: -0.4em;
 }

@@ -1,8 +1,8 @@
 import { createClient } from '@supabase/supabase-js'
+import type { Database } from '@/types/database'
 import { env } from './env'
 
 // Anon key only. The service role key must never reach the client (CLAUDE.md §11).
-// DB types are generated in Phase 2 (`supabase gen types typescript`).
 const url = env.VITE_SUPABASE_URL
 const anonKey = env.VITE_SUPABASE_ANON_KEY
 
@@ -12,6 +12,9 @@ if (!url || !anonKey) {
   )
 }
 
-export const supabase = createClient(url, anonKey, {
+export const supabase = createClient<Database>(url, anonKey, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
 })
+
+/** Edge Function base URL (`/functions/v1/<name>`). */
+export const FUNCTIONS_URL = `${url}/functions/v1`

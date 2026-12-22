@@ -73,17 +73,19 @@ HeroCard, StatTile, SegmentedControl, AmountDisplay, TrendChart, CategoryBar, Ri
 - `/login`, `/forgot`, `/reset`, `/change-password` (forced), route guards (§11).
 - `/get-access` swipeable feature cards + green WhatsApp CTA.
 - Edge Functions: `admin-create-gym`, `admin-reset-password`.
-- `/admin`: gyms list, new gym (credentials shown once + "Send on WhatsApp"), edit, extend subscription (platform payment), suspend/reactivate, reset password, support mode (logged), platform dashboard.
+- `/admin`: gyms list, new gym (credentials shown once + "Send on WhatsApp"), edit, extend subscription (platform payment), suspend/reactivate, reset password, export gym data, platform dashboard.
 - Read-only mode banner when subscription ended.
+- Moved to Phase 4 (needs the owner app): support mode (view a gym as its owner, logged). Demo gym reset stays `npm run demo:setup`.
 
 **Done when:** you can create a gym in `/admin`, sign in as that owner, get forced to change password.
 
-**Your steps (expected):**
+**Your steps:**
 
-1. Deploy the Edge Functions: `supabase functions deploy admin-create-gym` and `supabase functions deploy admin-reset-password` (the service role key is provided to functions automatically).
-2. Put `VITE_SALES_WHATSAPP` in `.env.local` if not done.
-3. Test: sign in as super admin → create a test gym → sign in as that owner in a private window → change password.
-4. Commit + push.
+1. SQL Editor: run `supabase/migrations/20261222000800_admin.sql`.
+2. Deploy the 2 Edge Functions from the dashboard, "Verify JWT" OFF (see [SUPABASE.md §4b](SUPABASE.md)).
+3. Check `.env.local` has `VITE_SALES_WHATSAPP` (your number) and restart `npm run dev`.
+4. Test: sign in as super admin → create a test gym → sign in as that owner in a private window → change password → lands on `/setup`.
+5. Commit + push.
 
 ## Phase 4 — Setup wizard, plans, members
 

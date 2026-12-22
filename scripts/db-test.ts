@@ -567,6 +567,73 @@ async function main() {
     assert.equal(none.c, null)
   })
 
+  console.log('Admin panel (0800)')
+  await test('only the super admin can use admin_* functions', async () => {
+    await as('authenticated', ownerA, async () => {
+      await fails(`select * from public.admin_list_gyms()`, [], /super_admin_only/)
+      await fails(`select public.admin_platform_stats()`, [], /super_admin_only/)
+      await fails(`select public.admin_export_gym($1)`, [gymB], /super_admin_only/)
+    })
+    await as('anon', null, () =>
+      fails(`select * from public.admin_list_gyms()`, [], /permission denied/),
+    )
+  })
+  await test('admin list shows owner emails and member counts', async () => {
+    const list = await as('authenticated', superId, () =>
+      rows<{ id: string; owner_email: string; members_count: string }>(
+        `select id, owner_email, members_count from public.admin_list_gyms()`,
+      ),
+    )
+    const a = list.find((g) => g.id === gymA)
+    assert.equal(a?.owner_email, 'a@gym.test')
+    assert.ok(Number(a?.members_count) >= 1)
+  })
+  await test('admin edits a gym; moving the end date re-opens a read-only gym', async () => {
+    await db.query(`update public.gyms set status = 'read_only' where id = $1`, [gymB])
+    const g = await as('authenticated', superId, () =>
+      one<{ status: string; plan_tier: string }>(
+        `select status, plan_tier from public.admin_update_gym($1, 'Powerhouse Gym', 'powerhouse',
+           'Lahore', null, null, '03001112222', 'growth', public.today_pk() + 60, 'Bilal', '03001112222')`,
+        [gymB],
+      ),
+    )
+    assert.equal(g.status, 'active')
+    assert.equal(g.plan_tier, 'growth')
+    const p = await one<{ full_name: string }>(
+      `select full_name from public.profiles where id = $1`,
+      [ownerB],
+    )
+    assert.equal(p.full_name, 'Bilal')
+  })
+  await test('platform stats + gym export', async () => {
+    const s = await as('authenticated', superId, () =>
+      one<{ s: Record<string, number> }>(`select public.admin_platform_stats() s`),
+    )
+    assert.ok(s.s.gyms_total >= 3 && s.s.mrr > 0, JSON.stringify(s.s))
+    const e = await as('authenticated', superId, () =>
+      one<{ e: { gym: { id: string }; members: unknown[]; plans: unknown[] } }>(
+        `select public.admin_export_gym($1) e`,
+        [gymA],
+      ),
+    )
+    assert.equal(e.e.gym.id, gymA)
+    assert.ok(e.e.members.length >= 1 && e.e.plans.length === 4)
+  })
+  await test('super admin uploads a logo for any gym; owners still cannot', async () => {
+    await as('authenticated', superId, () =>
+      db.query(`insert into storage.objects (bucket_id, name) values ('logos', $1)`, [
+        `${gymC}/logo.webp`,
+      ]),
+    )
+    await as('authenticated', ownerA, () =>
+      fails(
+        `insert into storage.objects (bucket_id, name) values ('logos', $1)`,
+        [`${gymB}/evil.webp`],
+        /row-level security/,
+      ),
+    )
+  })
+
   console.log('Storage')
   await test('owner uploads only into their own gym folder', async () => {
     await as('authenticated', ownerA, async () => {

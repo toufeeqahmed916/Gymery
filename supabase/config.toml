@@ -41,3 +41,11 @@ double_confirm_changes = true
 
 [edge_runtime]
 enabled = true
+
+# Edge Functions check the caller's token themselves (super admin only), so the
+# gateway check is off. This also works with Supabase's new JWT signing keys.
+[functions.admin-create-gym]
+verify_jwt = false
+
+[functions.admin-reset-password]
+verify_jwt = false
