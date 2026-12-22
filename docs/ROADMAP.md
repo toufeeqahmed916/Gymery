@@ -1,6 +1,6 @@
 # Gymery — Build Roadmap (Phase 0 → Phase 9)
 
-Source of truth: [CLAUDE.md](../CLAUDE.md). Design: **Premium Purple** (`#6741EE` primary), owner app follows `design-refs/ref-1` (light), member card page follows refs 2–4 in dark mode with purple instead of lime.
+Source of truth: [CLAUDE.md](../CLAUDE.md). Design: **Deep Plum** (`#35063E` primary, 3D tactile buttons, status as icon + text), owner app follows the `design-refs/ref-1` layout (light), member card page follows refs 2–4 in dark mode with plum instead of lime.
 
 We work one phase at a time. Each phase ends with: typecheck + lint pass, test at 360px in **EN and UR (RTL)**, a small commit per feature, and your approval before the next phase.
 

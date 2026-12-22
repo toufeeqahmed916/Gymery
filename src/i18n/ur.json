@@ -6,31 +6,189 @@
     "poweredBy": "Gymery کی جانب سے"
   },
   "common": {
+    "rs": "Rs",
     "language": "زبان",
     "theme": "تھیم",
     "light": "لائٹ",
     "dark": "ڈارک",
     "back": "واپس",
-    "goHome": "ہوم پر جائیں"
+    "goHome": "ہوم پر جائیں",
+    "viewAll": "سب دیکھیں",
+    "notifications": "اطلاعات",
+    "whatsapp": "واٹس ایپ",
+    "save": "محفوظ کریں",
+    "cancel": "منسوخ",
+    "disabled": "غیر فعال",
+    "call": "کال"
   },
   "lang": {
     "en": "English",
     "ur": "اردو"
   },
-  "foundation": {
-    "badge": "مرحلہ 0 · بنیاد",
-    "heroLabel": "اس مہینے کی وصولی",
-    "heroSub": "متوقع {{expected}} میں سے · {{percent}}% · {{days}} دن باقی",
-    "today": "پاکستان میں آج: {{date}}",
-    "fontsTitle": "فونٹس",
-    "fontsBody": "ڈسپلے، باڈی اور اردو فونٹس آف لائن لوڈ ہوتے ہیں۔",
-    "primaryAction": "مرکزی بٹن"
+  "nav": {
+    "main": "مرکزی نیویگیشن",
+    "add": "شامل کریں",
+    "home": "ہوم",
+    "members": "ممبرز",
+    "insights": "رپورٹ",
+    "more": "مزید",
+    "payments": "ادائیگیاں",
+    "attendance": "حاضری",
+    "messages": "پیغامات",
+    "settings": "سیٹنگز"
+  },
+  "actions": {
+    "addMember": "نیا ممبر",
+    "collectFee": "فیس وصول",
+    "checkIn": "چیک اِن",
+    "reminders": "یاد دہانی"
   },
   "status": {
     "active": "فعال",
     "expiring": "ختم ہونے والی",
     "expired": "ختم شدہ",
-    "frozen": "منجمد"
+    "frozen": "منجمد",
+    "paid": "ادا شدہ",
+    "partial": "جزوی",
+    "pending": "باقی",
+    "overdue": "تاخیر",
+    "checkedIn": "چیک اِن ہو گیا",
+    "trial": "ٹرائل",
+    "inactive": "غیر حاضر",
+    "daysLeft_one": "{{count}} دن باقی",
+    "daysLeft_other": "{{count}} دن باقی"
+  },
+  "home": {
+    "greeting": "السلام علیکم",
+    "collectedThisMonth": "اس مہینے کی وصولی",
+    "expectedLine": "متوقع {{expected}} میں سے · {{percent}}% · {{days}} دن باقی",
+    "dueToday": "آج واجب",
+    "expiring7d": "7 دن میں ختم",
+    "pending": "باقی",
+    "today": "آج",
+    "feesDueToday": "آج کی واجب فیس",
+    "expiringIn7": "7 دن میں ختم ہونے والی",
+    "inactive7": "7+ دن سے غیر حاضر",
+    "newLeads": "نئی انکوائریاں",
+    "trialsEnding": "ختم ہوتے ٹرائل",
+    "latestPayments": "تازہ ادائیگیاں",
+    "vsYesterday": "کل کے مقابلے {{value}}",
+    "members": "{{count}} ممبرز"
+  },
+  "insights": {
+    "title": "رپورٹ",
+    "subtitle": "وصولی اور ممبرز کی صورتحال",
+    "month": "مہینہ",
+    "quarter": "سہ ماہی",
+    "year": "سال",
+    "collectedSoFar": "اب تک وصولی",
+    "vsLast": "پچھلے مہینے کے مقابلے {{value}}",
+    "collectionTrend": "وصولی کا رجحان",
+    "revenueByPlan": "پلان کے حساب سے آمدنی",
+    "memberStatus": "ممبرز کی صورتحال",
+    "totalMembers": "ممبرز",
+    "newMembers": "نئے ممبرز",
+    "renewalRate": "تجدید کی شرح",
+    "profit": "منافع",
+    "expenses": "اخراجات",
+    "ofTarget": "ہدف کا {{percent}}%"
+  },
+  "members": {
+    "title": "ممبرز",
+    "filter": "ممبرز فلٹر کریں",
+    "all": "سب",
+    "pendingDues": "باقی واجبات",
+    "dues": "واجبات {{amount}}"
+  },
+  "plans": {
+    "monthly": "ماہانہ",
+    "quarterly": "سہ ماہی",
+    "annual": "سالانہ",
+    "pt": "پرسنل ٹریننگ",
+    "cardio": "صرف کارڈیو"
+  },
+  "membership": {
+    "currentPlan": "موجودہ پلان",
+    "validTill": "{{date}} تک کارآمد",
+    "daysLeftShort": "دن باقی",
+    "renew": "تجدید کریں",
+    "freeze": "منجمد کریں"
+  },
+  "progress": {
+    "percent": "{{percent}}% مکمل",
+    "sessions": "{{total}} میں سے {{used}} سیشن",
+    "ptPackage": "پی ٹی · 12 سیشن",
+    "duesPlan": "سہ ماہی · جزوی ادائیگی",
+    "paidOf": "{{amount}} میں سے"
+  },
+  "fee": {
+    "title": "فیس وصول کریں",
+    "enterAmount": "رقم درج کریں",
+    "forMember": "{{plan}} · {{name}}",
+    "method": "ادائیگی کا طریقہ",
+    "date": "تاریخ",
+    "today": "آج، {{date}}",
+    "receiptNo": "رسید نمبر",
+    "note": "نوٹ",
+    "notePlaceholder": "نوٹ لکھیں (اختیاری)",
+    "attach": "اسکرین شاٹ لگائیں",
+    "attachHint": "جاز کیش / بینک ٹرانسفر کی تصویر",
+    "save": "فیس محفوظ کریں · {{amount}}",
+    "methods": {
+      "cash": "نقد",
+      "jazzcash": "جاز کیش",
+      "easypaisa": "ایزی پیسہ",
+      "bank": "بینک",
+      "raast": "راست",
+      "other": "دیگر"
+    }
+  },
+  "empty": {
+    "noMembers": "ابھی کوئی ممبر نہیں",
+    "noMembersBody": "پہلا ممبر شامل کریں یا ایکسل سے اپنا رجسٹر امپورٹ کریں۔",
+    "addFirst": "پہلا ممبر شامل کریں"
+  },
+  "card": {
+    "member": "ممبر کارڈ",
+    "scanAtDesk": "یہ QR کاؤنٹر پر دکھائیں",
+    "gymTimings": "صبح 6 بجے – رات 11 بجے"
+  },
+  "streak": {
+    "label": "ورزش کا سلسلہ",
+    "days_one": "دن",
+    "days_other": "دن"
+  },
+  "days": {
+    "mon": "پیر",
+    "tue": "منگل",
+    "wed": "بدھ",
+    "thu": "جمعرات",
+    "fri": "جمعہ",
+    "sat": "ہفتہ",
+    "sun": "اتوار"
+  },
+  "dev": {
+    "title": "کمپوننٹ کٹ",
+    "subtitle": "مرحلہ 1 · ڈیپ پلم ڈیزائن سسٹم",
+    "sections": {
+      "home": "ہوم",
+      "buttons": "بٹن",
+      "status": "اسٹیٹس",
+      "tiles": "اعداد و شمار",
+      "insights": "رپورٹ",
+      "members": "ممبرز",
+      "membership": "ممبرشپ اور پیش رفت",
+      "fee": "فیس وصولی",
+      "empty": "خالی حالت اور واٹس ایپ",
+      "memberCard": "ممبر کارڈ (ڈارک)",
+      "desktop": "ڈیسک ٹاپ سائیڈ بار",
+      "palette": "رنگ"
+    },
+    "primary": "مرکزی",
+    "secondary": "ثانوی",
+    "onHero": "پلم پر",
+    "ghost": "ٹیکسٹ بٹن",
+    "sampleWa": "السلام علیکم، آپ کی ممبرشپ جلد ختم ہو رہی ہے۔"
   },
   "notFound": {
     "title": "صفحہ نہیں ملا",

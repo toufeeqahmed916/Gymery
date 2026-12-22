@@ -1,7 +1,7 @@
 import { useId } from 'react'
 import { cn } from '@/lib/cn'
 
-/** Gymery mark: purple gradient tile with a dumbbell. Same art as public/logo.svg. */
+/** Gymery mark: deep plum gradient tile with a dumbbell. Same art as public/logo.svg. */
 export function BrandMark({ size = 40, className }: { size?: number; className?: string }) {
   const id = useId()
   return (
@@ -14,9 +14,9 @@ export function BrandMark({ size = 40, className }: { size?: number; className?:
     >
       <defs>
         <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#8B6CFF" />
-          <stop offset="0.45" stopColor="#6741EE" />
-          <stop offset="1" stopColor="#4A27C9" />
+          <stop offset="0" stopColor="#6E2A7B" />
+          <stop offset="0.5" stopColor="#35063E" />
+          <stop offset="1" stopColor="#210228" />
         </linearGradient>
       </defs>
       <rect width="64" height="64" rx="18" fill={`url(#${id})`} />

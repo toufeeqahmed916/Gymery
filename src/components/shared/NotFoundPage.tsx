@@ -11,7 +11,7 @@ export default function NotFoundPage() {
       <p className="text-ink-2">{t('notFound.body')}</p>
       <Link
         to="/"
-        className="inline-flex min-h-[52px] items-center rounded-control bg-gradient-hero px-6 text-title text-white shadow-hero"
+        className="btn-3d btn-3d-primary inline-flex h-[52px] items-center rounded-control px-6 text-title font-semibold"
       >
         {t('common.goHome')}
       </Link>

@@ -5,80 +5,110 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* ------------------------------------------------------------------
- * Gymery design tokens — CLAUDE.md §6 (Premium Purple)
+ * Gymery design tokens — Deep Plum (brand-900 #35063E)
  * Raw values live in :root / .dark, Tailwind maps them below.
  * ------------------------------------------------------------------ */
 
 :root {
-  /* Neutrals — light */
-  --bg: #f6f5fb;
+  /* Neutrals — light, faintly plum-tinted */
+  --bg: #f7f4f8;
   --surface: #ffffff;
-  --surface-2: #f1eff8;
-  --border: #e9e6f2;
-  --ink: #15121f;
-  --ink-2: #4a4659;
-  --ink-3: #8a869b; /* "muted" text in the spec */
+  --surface-2: #f3eef4;
+  --border: #ece5ee;
+  --ink: #1d1020;
+  --ink-2: #4f4153;
+  --ink-3: #8d8191;
 
-  /* Status (fg + soft bg) */
-  --success: #16a34a;
-  --success-soft: #e8f7ee;
-  --warning: #f59e0b;
-  --warning-soft: #fef4e2;
-  --danger: #e5484d;
-  --danger-soft: #fdecec;
-  --info: #3b82f6;
-  --info-soft: #eaf2ff;
+  /* Status — calm tones, always shown as icon + text (never a coloured pill) */
+  --success: #2e7d4f;
+  --success-soft: #eaf4ee;
+  --warning: #b26a00;
+  --warning-soft: #fbf1e3;
+  --danger: #c0392b;
+  --danger-soft: #fbecea;
+  --info: #5b6b9a;
+  --info-soft: #eef0f7;
 
   /* Brand */
-  --primary: #6741ee;
+  --primary: #35063e;
+  --primary-hover: #440c51;
+  --primary-edge: #1a0120; /* 3D bottom edge */
   --primary-ink: #ffffff;
-  --primary-soft: #f5f2ff;
+  --primary-soft: #f3e8f5;
+  --accent: #6e2a7b; /* lighter plum for lines, links on white, active icons */
+
+  /* Chart categorical — plum-led, muted companions (no neon) */
+  --chart-1: #35063e;
+  --chart-2: #b077ba;
+  --chart-3: #d4895a;
+  --chart-4: #5e9c83;
+  --chart-5: #c9a33a;
+  --chart-6: #6f86b8;
 
   /* Gradients */
-  --gradient-hero: linear-gradient(140deg, #8b6cff 0%, #6741ee 45%, #4a27c9 100%);
+  --gradient-hero: linear-gradient(145deg, #6e2a7b 0%, #440c51 40%, #35063e 68%, #210228 100%);
   --gradient-hero-glow: radial-gradient(
-    120% 80% at 0% 0%,
-    rgba(255, 255, 255, 0.18) 0%,
-    rgba(255, 255, 255, 0) 60%
+    120% 85% at 0% 0%,
+    rgba(255, 255, 255, 0.16) 0%,
+    rgba(255, 255, 255, 0) 55%
   );
-  --gradient-dark-hero: linear-gradient(160deg, #2a1b5e 0%, #15102b 60%, #0d0b14 100%);
+  --gradient-hero-glow-2: radial-gradient(
+    70% 60% at 100% 100%,
+    rgba(176, 119, 186, 0.28) 0%,
+    rgba(176, 119, 186, 0) 70%
+  );
+  --gradient-dark-hero: linear-gradient(160deg, #440c51 0%, #210228 55%, #0e0910 100%);
 
   /* Shadows (light) */
-  --shadow-card: 0 1px 2px rgba(21, 18, 31, 0.04), 0 8px 24px rgba(21, 18, 31, 0.06);
-  --shadow-hero: 0 18px 40px -12px rgba(103, 65, 238, 0.55);
-  --shadow-nav: 0 12px 32px rgba(21, 18, 31, 0.18);
+  --shadow-card: 0 1px 2px rgba(29, 16, 32, 0.04), 0 8px 24px rgba(29, 16, 32, 0.06);
+  --shadow-hero: 0 22px 44px -16px rgba(53, 6, 62, 0.6);
+  --shadow-nav: 0 12px 32px rgba(29, 16, 32, 0.18);
 
-  /* Urdu stack, swapped in for lang="ur" (see base layer) */
+  /* 3D button recipe */
+  --btn-edge-secondary: #e2d7e5;
+
   --font-urdu-stack: 'Noto Nastaliq Urdu', 'Plus Jakarta Sans Variable', serif;
 
   color-scheme: light;
 }
 
 .dark {
-  --bg: #0c0a12;
-  --surface: #16131f;
-  --surface-2: #1f1b2b;
-  --border: #2b2639;
-  --ink: #f6f4ff;
-  --ink-2: #c9c4db;
-  --ink-3: #8e89a3;
+  --bg: #0e0910;
+  --surface: #181019;
+  --surface-2: #221725;
+  --border: #342638;
+  --ink: #f7f1f8;
+  --ink-2: #cfc3d2;
+  --ink-3: #94879a;
 
-  --success: #34d399;
-  --success-soft: rgba(52, 211, 153, 0.14);
-  --warning: #fbbf24;
-  --warning-soft: rgba(251, 191, 36, 0.14);
-  --danger: #f87171;
-  --danger-soft: rgba(248, 113, 113, 0.14);
-  --info: #60a5fa;
-  --info-soft: rgba(96, 165, 250, 0.14);
+  --success: #5fbf8a;
+  --success-soft: rgba(95, 191, 138, 0.12);
+  --warning: #e0a64b;
+  --warning-soft: rgba(224, 166, 75, 0.12);
+  --danger: #f08a80;
+  --danger-soft: rgba(240, 138, 128, 0.12);
+  --info: #9aaad6;
+  --info-soft: rgba(154, 170, 214, 0.12);
 
-  --primary: #7c5cfa;
-  --primary-soft: rgba(124, 92, 250, 0.16);
+  /* Deep plum disappears on near-black, so buttons step up one shade */
+  --primary: #6e2a7b;
+  --primary-hover: #7d3689;
+  --primary-edge: #2a0631;
+  --primary-soft: rgba(176, 119, 186, 0.14);
+  --accent: #cfa6d6;
 
-  /* Dark mode: no heavy shadows, rely on borders */
+  --chart-1: #cfa6d6;
+  --chart-2: #8e4a9a;
+  --chart-3: #e3a47c;
+  --chart-4: #7fbba1;
+  --chart-5: #d8b85a;
+  --chart-6: #93a7d3;
+
   --shadow-card: 0 0 0 1px var(--border);
-  --shadow-hero: 0 18px 40px -16px rgba(103, 65, 238, 0.45);
-  --shadow-nav: 0 12px 32px rgba(0, 0, 0, 0.5);
+  --shadow-hero: 0 22px 44px -18px rgba(110, 42, 123, 0.5);
+  --shadow-nav: 0 12px 32px rgba(0, 0, 0, 0.55);
+
+  --btn-edge-secondary: #0a060b;
 
   color-scheme: dark;
 }
@@ -89,10 +119,10 @@
     'Bricolage Grotesque Variable', 'Plus Jakarta Sans Variable', system-ui, sans-serif;
   --font-sans: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
   --font-latin: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
-  --font-brand: 'Bricolage Grotesque Variable', system-ui, sans-serif; /* wordmark, never swapped */
+  --font-brand: 'Bricolage Grotesque Variable', system-ui, sans-serif; /* wordmark + amounts */
   --font-urdu: 'Noto Nastaliq Urdu', serif;
 
-  /* Type scale (§6.1) */
+  /* Type scale */
   --text-display-xl: 44px;
   --text-display-xl--line-height: 48px;
   --text-display-xl--font-weight: 700;
@@ -120,32 +150,25 @@
   --text-micro--font-weight: 600;
   --text-micro--letter-spacing: 0.04em;
 
-  /* Brand purple scale (replaces Tailwind's default purple) */
-  --color-purple-50: #f5f2ff;
-  --color-purple-100: #ece6ff;
-  --color-purple-200: #d9ccff;
-  --color-purple-300: #bba5ff;
-  --color-purple-400: #9b7bff;
-  --color-purple-500: #7c5cfa;
-  --color-purple-600: #6741ee;
-  --color-purple-700: #5530d4;
-  --color-purple-800: #4426ab;
-  --color-purple-900: #2e1a75;
-  --color-purple-950: #1a0f45;
-
-  /* Chart categorical (§6.2) */
-  --color-chart-1: #6741ee;
-  --color-chart-2: #f97316;
-  --color-chart-3: #22c55e;
-  --color-chart-4: #ec4899;
-  --color-chart-5: #3b82f6;
-  --color-chart-6: #f5b700;
+  /* Brand — deep plum scale */
+  --color-brand-50: #faf5fb;
+  --color-brand-100: #f3e8f5;
+  --color-brand-200: #e6cfea;
+  --color-brand-300: #cfa6d6;
+  --color-brand-400: #b077ba;
+  --color-brand-500: #8e4a9a;
+  --color-brand-600: #6e2a7b;
+  --color-brand-700: #561766;
+  --color-brand-800: #440c51;
+  --color-brand-900: #35063e;
+  --color-brand-950: #210228;
 
   --color-whatsapp: #25d366;
+  --color-whatsapp-edge: #1a9e4b;
 
-  /* Radius (§6.3) */
-  --radius-control: 14px; /* inputs, buttons */
-  --radius-tile: 18px; /* inner tiles */
+  /* Radius */
+  --radius-control: 14px;
+  --radius-tile: 18px;
   --radius-card: 24px;
   --radius-hero: 28px;
 
@@ -153,7 +176,6 @@
 }
 
 @theme inline {
-  /* Gymery semantic colours */
   --color-bg: var(--bg);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
@@ -169,6 +191,13 @@
   --color-info: var(--info);
   --color-info-soft: var(--info-soft);
   --color-primary-soft: var(--primary-soft);
+  --color-accent-strong: var(--accent);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-chart-6: var(--chart-6);
 
   /* shadcn/ui names mapped onto Gymery tokens */
   --color-background: var(--bg);
@@ -184,11 +213,11 @@
   --color-muted: var(--surface-2);
   --color-muted-foreground: var(--ink-3);
   --color-accent: var(--primary-soft);
-  --color-accent-foreground: var(--primary);
+  --color-accent-foreground: var(--accent);
   --color-destructive: var(--danger);
   --color-border: var(--border);
   --color-input: var(--border);
-  --color-ring: #9b7bff;
+  --color-ring: #b077ba;
 
   --radius-sm: 10px;
   --radius-md: var(--radius-control);
@@ -203,18 +232,111 @@
 /* ------------------------------------------------------------------ */
 
 @utility bg-gradient-hero {
-  background-image: var(--gradient-hero-glow), var(--gradient-hero);
+  background-image: var(--gradient-hero-glow), var(--gradient-hero-glow-2), var(--gradient-hero);
 }
 
 @utility bg-gradient-dark-hero {
-  background-image: var(--gradient-dark-hero);
+  background-image: var(--gradient-hero-glow-2), var(--gradient-dark-hero);
 }
 
-/* Numbers: always LTR + tabular (charts and numbers stay LTR in Urdu) */
+/* Numbers: always LTR + tabular */
 @utility num {
   direction: ltr;
   unicode-bidi: isolate;
   font-variant-numeric: tabular-nums;
+}
+
+/* Subtle inner panel on the hero (white overlay) */
+@utility glass-panel {
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(6px);
+}
+
+/* ------------------------------------------------------------------
+ * 3D tactile buttons: top highlight, darker bottom edge, sink on press
+ * ------------------------------------------------------------------ */
+@layer components {
+  .btn-3d {
+    position: relative;
+    transition:
+      transform 120ms var(--ease-out-soft),
+      box-shadow 120ms var(--ease-out-soft),
+      filter 150ms ease;
+    will-change: transform;
+  }
+  .btn-3d:active:not(:disabled) {
+    transform: translateY(3px);
+  }
+  .btn-3d:disabled {
+    filter: saturate(0.4);
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  .btn-3d-primary {
+    color: var(--primary-ink);
+    background-image:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0) 55%),
+      linear-gradient(180deg, var(--primary-hover) 0%, var(--primary) 100%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.22),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.25),
+      0 4px 0 var(--primary-edge),
+      0 12px 22px -8px rgba(53, 6, 62, 0.55);
+  }
+  .btn-3d-primary:active:not(:disabled) {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.18),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.25),
+      0 1px 0 var(--primary-edge),
+      0 4px 10px -6px rgba(53, 6, 62, 0.5);
+  }
+
+  .btn-3d-secondary {
+    color: var(--ink);
+    background-image: linear-gradient(180deg, var(--surface) 0%, var(--surface-2) 100%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.7),
+      0 0 0 1px var(--border),
+      0 4px 0 var(--btn-edge-secondary),
+      0 10px 18px -10px rgba(29, 16, 32, 0.25);
+  }
+  .btn-3d-secondary:active:not(:disabled) {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.7),
+      0 0 0 1px var(--border),
+      0 1px 0 var(--btn-edge-secondary);
+  }
+
+  .btn-3d-whatsapp {
+    color: #fff;
+    background-image: linear-gradient(180deg, #34de76 0%, #22c35e 100%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.3),
+      0 4px 0 var(--color-whatsapp-edge),
+      0 12px 22px -10px rgba(26, 158, 75, 0.6);
+  }
+  .btn-3d-whatsapp:active:not(:disabled) {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.3),
+      0 1px 0 var(--color-whatsapp-edge);
+  }
+
+  /* White button that sits on the plum hero */
+  .btn-3d-onhero {
+    color: var(--color-brand-900);
+    background-image: linear-gradient(180deg, #ffffff 0%, #f3e8f5 100%);
+    box-shadow:
+      inset 0 1px 0 #fff,
+      0 4px 0 rgba(26, 1, 32, 0.55),
+      0 12px 22px -10px rgba(0, 0, 0, 0.45);
+  }
+  .btn-3d-onhero:active:not(:disabled) {
+    box-shadow:
+      inset 0 1px 0 #fff,
+      0 1px 0 rgba(26, 1, 32, 0.55);
+  }
 }
 
 @layer base {
@@ -249,7 +371,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-purple-400);
+    outline: 2px solid var(--color-brand-400);
     outline-offset: 2px;
   }
 
@@ -265,11 +387,11 @@
   }
 }
 
-/* Numbers inside Urdu screens keep Latin fonts (unlayered so it beats font-* utilities):
-   big display amounts use the display face, everything else the body face. */
+/* Numbers inside Urdu screens keep Latin fonts (unlayered so it beats font-* utilities) */
 html[lang='ur'] .num {
   font-family: var(--font-latin);
 }
-html[lang='ur'] .num.font-display {
+html[lang='ur'] .num.font-display,
+html[lang='ur'] .num.font-brand {
   font-family: var(--font-brand);
 }

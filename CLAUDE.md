@@ -137,7 +137,7 @@ Each feature folder holds its `api.ts` (Supabase queries + TanStack Query hooks)
 
 ## 6. Design system
 
-The look is a **premium fintech app**, applied to a gym: big confident numbers, a purple gradient hero card, soft white cards, pill controls, smooth charts and a floating bottom nav. Purple is the only brand colour. Reference screenshots are in `docs/design-refs/` (see §6.9).
+The look is a **premium fintech app**, applied to a gym: big confident numbers, a deep plum gradient hero card, soft white cards, 3D tactile buttons, smooth charts and a floating bottom nav. Deep plum (#35063E) is the only brand colour. Reference screenshots are in `docs/design-refs/` (see §6.9).
 
 ### 6.1 Fonts (same as Estatery)
 
@@ -182,67 +182,71 @@ Numbers use `font-variant-numeric: tabular-nums` in tables and lists.
 
 **Amount style (from refs):** big amount with the main part in full white/ink and the smaller trailing part lighter, e.g. `Rs 2,48,` **600** or `€2,348`**.60** — implement `<AmountDisplay value prefix="Rs" />` that renders the last group (or paisa) at 60% opacity. Use Pakistani digit grouping (`en-PK`: 2,48,600) — make grouping a setting (`lakh` vs `international`), default lakh.
 
-### 6.2 Colours — Premium Purple
+### 6.2 Colours — Deep Plum
 
-Define as CSS variables (HSL or hex) in `globals.css` and map to Tailwind. Support **light** (default for the owner app) and **dark** (default for the member card page, optional for owner).
+> Updated 2026-12-22 by the founder: the brand colour is **deep plum `#35063E`** (replaces the earlier violet `#6741EE`). Tokens live in `src/styles/globals.css` as `brand-*`.
 
-**Brand purple scale**
+Define as CSS variables in `globals.css` and map to Tailwind. Support **light** (default for the owner app) and **dark** (default for the member card page, optional for owner).
+
+**Brand plum scale** (`brand-*`)
 
 | Token | Hex |
 | --- | --- |
-| `purple-50` | `#F5F2FF` |
-| `purple-100` | `#ECE6FF` |
-| `purple-200` | `#D9CCFF` |
-| `purple-300` | `#BBA5FF` |
-| `purple-400` | `#9B7BFF` |
-| `purple-500` | `#7C5CFA` |
-| `purple-600` | `#6741EE` ← **primary** |
-| `purple-700` | `#5530D4` |
-| `purple-800` | `#4426AB` |
-| `purple-900` | `#2E1A75` |
-| `purple-950` | `#1A0F45` |
+| `brand-50` | `#FAF5FB` |
+| `brand-100` | `#F3E8F5` |
+| `brand-200` | `#E6CFEA` |
+| `brand-300` | `#CFA6D6` |
+| `brand-400` | `#B077BA` (focus ring) |
+| `brand-500` | `#8E4A9A` |
+| `brand-600` | `#6E2A7B` (accent: chart lines, links, active icons; primary in dark mode) |
+| `brand-700` | `#561766` |
+| `brand-800` | `#440C51` |
+| `brand-900` | `#35063E` ← **primary** |
+| `brand-950` | `#210228` |
 
 **Gradients**
-- `--gradient-hero`: `linear-gradient(140deg, #8B6CFF 0%, #6741EE 45%, #4A27C9 100%)` — hero card, primary FAB, Add-fee header.
-- `--gradient-hero-glow`: radial `rgba(255,255,255,0.18)` top-left soft highlight over the hero.
-- `--gradient-dark-hero` (dark mode / member card page): `linear-gradient(160deg, #2A1B5E 0%, #15102B 60%, #0D0B14 100%)` with a purple glow behind the main number.
+- `--gradient-hero`: `linear-gradient(145deg, #6E2A7B 0%, #440C51 40%, #35063E 68%, #210228 100%)` — hero card, FAB, Add-fee header.
+- Glows over the hero: white `rgba(255,255,255,0.16)` top-left + orchid `rgba(176,119,186,0.28)` bottom-right.
+- `--gradient-dark-hero` (dark mode / member card page): `linear-gradient(160deg, #440C51 0%, #210228 55%, #0E0910 100%)`.
 
-**Neutrals — light**
+**Neutrals — light** (faintly plum-tinted)
 
 | Token | Hex | Use |
 | --- | --- | --- |
-| `bg` | `#F6F5FB` | App background |
+| `bg` | `#F7F4F8` | App background |
 | `surface` | `#FFFFFF` | Cards |
-| `surface-2` | `#F1EFF8` | Inputs, segmented control track, chips |
-| `border` | `#E9E6F2` | Card borders, dividers |
-| `ink` | `#15121F` | Primary text |
-| `ink-2` | `#4A4659` | Secondary text |
-| `muted` | `#8A869B` | Captions, placeholders |
+| `surface-2` | `#F3EEF4` | Inputs, segmented track, chips |
+| `border` | `#ECE5EE` | Card borders, dividers |
+| `ink` | `#1D1020` | Primary text |
+| `ink-2` | `#4F4153` | Secondary text |
+| `ink-3` | `#8D8191` | Captions, placeholders ("muted") |
 
 **Neutrals — dark**
 
 | Token | Hex |
 | --- | --- |
-| `bg` | `#0C0A12` |
-| `surface` | `#16131F` |
-| `surface-2` | `#1F1B2B` |
-| `border` | `#2B2639` |
-| `ink` | `#F6F4FF` |
-| `ink-2` | `#C9C4DB` |
-| `muted` | `#8E89A3` |
+| `bg` | `#0E0910` |
+| `surface` | `#181019` |
+| `surface-2` | `#221725` |
+| `border` | `#342638` |
+| `ink` | `#F7F1F8` |
+| `ink-2` | `#CFC3D2` |
+| `ink-3` | `#94879A` |
 
-**Status colours** (always paired with an icon or text, never colour alone)
+**Status colours** — calm tones, shown as **icon + text only** (no coloured dot pills, no tinted pill backgrounds):
 
 | Status | Light | Dark | Use |
 | --- | --- | --- | --- |
-| `success` | `#16A34A` bg `#E8F7EE` | `#34D399` | Paid, Active, Checked in |
-| `warning` | `#F59E0B` bg `#FEF4E2` | `#FBBF24` | Expiring, Partial, Due today |
-| `danger` | `#E5484D` bg `#FDECEC` | `#F87171` | Overdue, Expired, Inactive |
-| `info` | `#3B82F6` bg `#EAF2FF` | `#60A5FA` | Frozen, Trial, Lead |
+| `success` | `#2E7D4F` | `#5FBF8A` | Paid, Active, Checked in |
+| `warning` | `#B26A00` | `#E0A64B` | Expiring, Partial, Due today |
+| `danger` | `#C0392B` | `#F08A80` | Overdue, Expired, Inactive |
+| `info` | `#5B6B9A` | `#9AAAD6` | Frozen, Trial, Lead |
 
-**Chart categorical** (category breakdown bars, donut rings — from ref 1): `#6741EE` purple, `#F97316` orange, `#22C55E` green, `#EC4899` pink, `#3B82F6` blue, `#F5B700` gold.
+**Chart categorical** (plum-led, muted): `#35063E` plum, `#B077BA` orchid, `#D4895A` copper, `#5E9C83` sage, `#C9A33A` gold, `#6F86B8` slate.
 
-**Rule:** purple is for brand, primary actions, active states and the hero. Do not use lime/neon green as an accent (refs 2–4 use lime; we replace it with purple everywhere).
+**Rule:** plum is for brand, primary actions, active states and the hero. No lime/neon, no bright green/blue/red pills — the UI should feel calm and premium, not "AI template".
+
+**Buttons are 3D / tactile:** plum gradient face, soft top highlight, a darker 4px bottom edge, and the button sinks 3px when pressed (`.btn-3d-*` classes in `globals.css`). Variants: primary (plum), secondary (white), WhatsApp (green), on-hero (white on plum).
 
 ### 6.3 Shape, depth, spacing
 
@@ -256,20 +260,20 @@ Define as CSS variables (HSL or hex) in `globals.css` and map to Tailwind. Suppo
 
 | Component | Description | Ref |
 | --- | --- | --- |
-| `HeroCard` | Purple gradient card at top of Home: greeting/gym name + month pill, label "Collected this month", `display-xl` amount, sub-line "of Rs 3,50,000 expected · 71% · 9 days left", and a **3-stat strip** inside (rounded inner panel, white 12% overlay): "Due today", "Expiring (7d)", "Pending" each with value and small delta | Ref 1 left |
+| `HeroCard` | Plum gradient card at top of Home: greeting/gym name + month pill, label "Collected this month", `display-xl` amount, sub-line "of Rs 3,50,000 expected · 71% · 9 days left", and a **3-stat strip** inside (rounded inner panel, white 12% overlay): "Due today", "Expiring (7d)", "Pending" each with value and small delta | Ref 1 left |
 | `StatTile` | White card: icon chip, label, big number, small delta (+8% vs last month) or mini progress bar | Ref 1, ref 2 right |
-| `SegmentedControl` | Pill track (`surface-2`) with sliding white pill (light) / purple pill (dark): "Month · Quarter · Year", "Members · History", "All · Paid · Pending · Overdue" | Ref 1 middle, ref 3 |
-| `TrendChart` | Smooth area/line chart, purple line 2.5px, gradient fill purple→transparent, dashed comparison line for last period, floating value pill on the active point, x-axis small muted labels | Ref 1 middle, ref 3 left |
+| `SegmentedControl` | Pill track (`surface-2`) with sliding white pill (light) / plum pill (dark): "Month · Quarter · Year", "Members · History", "All · Paid · Pending · Overdue" | Ref 1 middle, ref 3 |
+| `TrendChart` | Smooth area/line chart, plum line 2.5px, gradient fill plum→transparent, dashed comparison line for last period, floating value pill on the active point, x-axis small muted labels | Ref 1 middle, ref 3 left |
 | `CategoryBar` | Row: coloured icon chip + label + thin progress bar + amount right | Ref 1 middle ("Category breakdown") — use for "Revenue by plan", "Expenses by type" |
 | `RingChart` | Concentric rings or segmented donut with total in the centre | Refs 2, 3 — use for "Members: Active / Expiring / Expired / Frozen" |
 | `QuickActions` | Row of 4 round icon buttons with labels: **Add member · Collect fee · Check-in · Reminders** | Ref 2 left, ref 4 right ("Quick access") |
 | `MemberRow` / `TransactionRow` | Avatar (photo or initials on tinted circle), name, sub-line (plan · date), right side amount or `StatusBadge` | Ref 2 left, ref 4 right |
 | `MembershipCard` | Card showing plan name, "Valid till 24 Jan", days-left ring/progress, Renew button | Ref 4 right, ref 3 "Saving plans" rows |
 | `ProgressRow` | Title + subtitle + right amount + progress bar + "62% progress" caption | Ref 3 right — use for PT packages (sessions used), dues partially paid |
-| `AmountEntry` | Full-screen-top purple header with back button, title, "Enter amount", `display-lg` editable amount, sub-line; below it a white sheet with category tiles, date + payment-method fields, note, attach screenshot, full-width primary button "Save fee · Rs 3,000" | Ref 1 right ("Add expense") — use for **Collect fee** and **Add expense** |
-| `TileGrid` | 3-column selectable tiles with icon + label; selected tile has purple border + `purple-50` fill | Ref 1 right (categories) — use for plan picker, payment method, expense type |
-| `BottomNav` | Floating pill nav (mobile), 4 items + centre raised round **"+"** FAB in purple gradient. Light: white pill; dark: near-black pill with active item as purple pill containing icon + label | Ref 1, ref 2, ref 4 |
-| `StatusBadge` | Small pill: dot + text, status colours | — |
+| `AmountEntry` | Full-screen-top plum header with back button, title, "Enter amount", `display-lg` editable amount, sub-line; below it a white sheet with category tiles, date + payment-method fields, note, attach screenshot, full-width primary button "Save fee · Rs 3,000" | Ref 1 right ("Add expense") — use for **Collect fee** and **Add expense** |
+| `TileGrid` | 3-column selectable tiles with icon + label; selected tile has plum border + `brand-50` fill | Ref 1 right (categories) — use for plan picker, payment method, expense type |
+| `BottomNav` | Floating pill nav (mobile), 4 items + centre raised round **"+"** FAB in plum gradient (3D). Light: white pill; dark: near-black pill with active item as plum pill containing icon + label | Ref 1, ref 2, ref 4 |
+| `StatusBadge` | Icon + text in the calm status colour, no pill background, no dot | — |
 | `WhatsAppButton` | Green (#25D366) round or pill button with WhatsApp icon; opens wa.me link | — |
 | `EmptyState` | Soft illustration (simple shapes), one sentence, one action | — |
 | `StreakCard` (member card page) | Flame/ring, "12 days", week dots | Ref 4 left |
@@ -277,7 +281,7 @@ Define as CSS variables (HSL or hex) in `globals.css` and map to Tailwind. Suppo
 Desktop (≥1024px): left sidebar instead of bottom nav, content max-width 1200px, cards in a 12-column grid; the hero spans 8 columns with stat tiles beside it.
 
 ### 6.5 Icons, imagery, motion
-- lucide-react, stroke 1.75–2, size 20 (nav 22). Icon chips: 36–40px rounded-full or rounded-xl with tinted bg (`purple-50` or category tint).
+- lucide-react, stroke 1.75–2, size 20 (nav 22). Icon chips: 36–40px rounded-full or rounded-xl with tinted bg (`brand-50` or category tint).
 - Avatars: 40px, initials fallback on tinted bg derived from name hash.
 - Motion: 150–250ms ease-out; cards fade/slide 8px on mount; numbers count up once on Home; segmented pill slides; FAB press scale 0.96. Respect `prefers-reduced-motion`.
 - No stock photos of real people in the UI.
@@ -291,7 +295,7 @@ Like Estatery's `brandContext`: the logged-in gym's **name and logo** appear in 
 - All strings via i18next keys; no hard-coded text.
 
 ### 6.8 Accessibility
-Contrast AA, focus rings (2px purple-400 offset 2), labels on all inputs, status never by colour only, tap targets ≥ 44px.
+Contrast AA, focus rings (2px brand-400 offset 2), labels on all inputs, status never by colour only, tap targets ≥ 44px.
 
 ### 6.9 Reference screenshots
 Put the provided images in `docs/design-refs/`:
@@ -300,7 +304,7 @@ Put the provided images in `docs/design-refs/`:
 - `ref-3-fintech-dark.jpg` — filter pills, smooth dual-line chart with value pill, income/outcome tiles, progress rows.
 - `ref-4-fitness-dark.jpg` — member-app mood: streak, calories ring, membership card with "Valid till", quick access (Check in, Book class, My plan, Nutrition).
 
-The owner app follows **ref 1 (light, purple)**. The member card page follows **refs 2–4 in dark mode with purple instead of lime**. Take layout and component ideas from the refs, not their brand names, data or images.
+The owner app follows **ref 1 (light) layout in deep plum**. The member card page follows **refs 2–4 in dark mode with plum instead of lime**. Take layout and component ideas from the refs, not their brand names, data or images.
 
 ---
 
@@ -463,7 +467,7 @@ Core tables:
 
 ## 12. Offline and performance
 
-- PWA: installable, app shell cached, `display: standalone`, theme colour `#6741EE`, purple maskable icons.
+- PWA: installable, app shell cached, `display: standalone`, theme colour `#35063E`, plum maskable icons.
 - Check-ins, new members and payments created offline go to a Dexie queue with a local id; sync on reconnect; show "Offline — 3 items will sync" banner. Server RPCs must be idempotent (client-generated UUIDs).
 - Member list cached for scanner lookup by `member_code`.
 - Target: first load < 200 KB JS gzip for the login route (code-split by route), Lighthouse PWA + performance ≥ 90 on mid Android.
@@ -521,6 +525,6 @@ After each step: run typecheck, lint, test the flow on a 360px mobile viewport i
 - No staff accounts and no member accounts: one owner login per gym (plus the super admin). Members use the token link only.
 - No paid services, no AI APIs, no WhatsApp automation libraries.
 - No floats for money. No deleting payments. No hard-coded strings. No colour-only status.
-- No lime/neon accents — purple only (plus status colours).
+- No lime/neon accents, no coloured dot pills — deep plum only (plus calm status colours as icon + text).
 - Don't copy names, photos or data from the reference screenshots; use Gymery content in PKR.
 - Don't build phase 2/3 features before phase 1 acceptance.

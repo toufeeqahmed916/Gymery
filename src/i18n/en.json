@@ -6,31 +6,189 @@
     "poweredBy": "Powered by Gymery"
   },
   "common": {
+    "rs": "Rs",
     "language": "Language",
     "theme": "Theme",
     "light": "Light",
     "dark": "Dark",
     "back": "Back",
-    "goHome": "Go home"
+    "goHome": "Go home",
+    "viewAll": "View all",
+    "notifications": "Notifications",
+    "whatsapp": "WhatsApp",
+    "save": "Save",
+    "cancel": "Cancel",
+    "disabled": "Disabled",
+    "call": "Call"
   },
   "lang": {
     "en": "English",
     "ur": "اردو"
   },
-  "foundation": {
-    "badge": "Phase 0 · Foundation",
-    "heroLabel": "Collected this month",
-    "heroSub": "of {{expected}} expected · {{percent}}% · {{days}} days left",
-    "today": "Today in Pakistan: {{date}}",
-    "fontsTitle": "Fonts",
-    "fontsBody": "Display, body and Urdu fonts are loaded offline.",
-    "primaryAction": "Primary button"
+  "nav": {
+    "main": "Main navigation",
+    "add": "Add",
+    "home": "Home",
+    "members": "Members",
+    "insights": "Insights",
+    "more": "More",
+    "payments": "Payments",
+    "attendance": "Attendance",
+    "messages": "Messages",
+    "settings": "Settings"
+  },
+  "actions": {
+    "addMember": "Add member",
+    "collectFee": "Collect fee",
+    "checkIn": "Check-in",
+    "reminders": "Reminders"
   },
   "status": {
     "active": "Active",
     "expiring": "Expiring",
     "expired": "Expired",
-    "frozen": "Frozen"
+    "frozen": "Frozen",
+    "paid": "Paid",
+    "partial": "Partial",
+    "pending": "Pending",
+    "overdue": "Overdue",
+    "checkedIn": "Checked in",
+    "trial": "Trial",
+    "inactive": "Inactive",
+    "daysLeft_one": "{{count}} day left",
+    "daysLeft_other": "{{count}} days left"
+  },
+  "home": {
+    "greeting": "Assalam o Alaikum",
+    "collectedThisMonth": "Collected this month",
+    "expectedLine": "of {{expected}} expected · {{percent}}% · {{days}} days left",
+    "dueToday": "Due today",
+    "expiring7d": "Expiring (7d)",
+    "pending": "Pending",
+    "today": "Today",
+    "feesDueToday": "Fees due today",
+    "expiringIn7": "Expiring in 7 days",
+    "inactive7": "Inactive 7+ days",
+    "newLeads": "New leads",
+    "trialsEnding": "Trials ending",
+    "latestPayments": "Latest payments",
+    "vsYesterday": "{{value}} vs yesterday",
+    "members": "{{count}} members"
+  },
+  "insights": {
+    "title": "Insights",
+    "subtitle": "Collections and member health",
+    "month": "Month",
+    "quarter": "Quarter",
+    "year": "Year",
+    "collectedSoFar": "Collected so far",
+    "vsLast": "{{value}} vs last month",
+    "collectionTrend": "Collection trend",
+    "revenueByPlan": "Revenue by plan",
+    "memberStatus": "Member status",
+    "totalMembers": "members",
+    "newMembers": "New members",
+    "renewalRate": "Renewal rate",
+    "profit": "Profit",
+    "expenses": "Expenses",
+    "ofTarget": "{{percent}}% of target"
+  },
+  "members": {
+    "title": "Members",
+    "filter": "Filter members",
+    "all": "All",
+    "pendingDues": "Pending dues",
+    "dues": "Dues {{amount}}"
+  },
+  "plans": {
+    "monthly": "Monthly",
+    "quarterly": "Quarterly",
+    "annual": "Annual",
+    "pt": "Personal training",
+    "cardio": "Cardio only"
+  },
+  "membership": {
+    "currentPlan": "Current plan",
+    "validTill": "Valid till {{date}}",
+    "daysLeftShort": "days left",
+    "renew": "Renew",
+    "freeze": "Freeze"
+  },
+  "progress": {
+    "percent": "{{percent}}% progress",
+    "sessions": "{{used}} of {{total}} sessions",
+    "ptPackage": "PT · 12 sessions",
+    "duesPlan": "Quarterly · partial payment",
+    "paidOf": "of {{amount}}"
+  },
+  "fee": {
+    "title": "Collect fee",
+    "enterAmount": "Enter amount",
+    "forMember": "{{plan}} · {{name}}",
+    "method": "Payment method",
+    "date": "Date",
+    "today": "Today, {{date}}",
+    "receiptNo": "Receipt no.",
+    "note": "Note",
+    "notePlaceholder": "Add a note (optional)",
+    "attach": "Attach screenshot",
+    "attachHint": "Photo of JazzCash / bank transfer",
+    "save": "Save fee · {{amount}}",
+    "methods": {
+      "cash": "Cash",
+      "jazzcash": "JazzCash",
+      "easypaisa": "Easypaisa",
+      "bank": "Bank",
+      "raast": "Raast",
+      "other": "Other"
+    }
+  },
+  "empty": {
+    "noMembers": "No members yet",
+    "noMembersBody": "Add your first member or import your register from Excel.",
+    "addFirst": "Add first member"
+  },
+  "card": {
+    "member": "Member card",
+    "scanAtDesk": "Show this QR at the desk",
+    "gymTimings": "Open 6:00 AM – 11:00 PM"
+  },
+  "streak": {
+    "label": "Workout streak",
+    "days_one": "day",
+    "days_other": "days"
+  },
+  "days": {
+    "mon": "M",
+    "tue": "T",
+    "wed": "W",
+    "thu": "T",
+    "fri": "F",
+    "sat": "S",
+    "sun": "S"
+  },
+  "dev": {
+    "title": "Component kit",
+    "subtitle": "Phase 1 · Deep plum design system",
+    "sections": {
+      "home": "Home",
+      "buttons": "Buttons",
+      "status": "Status",
+      "tiles": "Stat tiles",
+      "insights": "Insights",
+      "members": "Members",
+      "membership": "Membership & progress",
+      "fee": "Collect fee",
+      "empty": "Empty state & WhatsApp",
+      "memberCard": "Member card (dark)",
+      "desktop": "Desktop sidebar",
+      "palette": "Palette"
+    },
+    "primary": "Primary",
+    "secondary": "Secondary",
+    "onHero": "On plum",
+    "ghost": "Text button",
+    "sampleWa": "Assalam o Alaikum, your membership ends soon."
   },
   "notFound": {
     "title": "Page not found",

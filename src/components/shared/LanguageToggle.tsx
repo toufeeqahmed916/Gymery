@@ -10,7 +10,7 @@ export function LanguageToggle({ className }: { className?: string }) {
   return (
     <fieldset
       aria-label={t('common.language')}
-      className={cn('inline-flex rounded-full bg-surface-2 p-1', className)}
+      className={cn('inline-flex min-w-0 rounded-full bg-surface-2 p-1', className)}
     >
       {LANGUAGES.map((lang) => (
         <button
