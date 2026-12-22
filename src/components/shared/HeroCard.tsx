@@ -25,6 +25,9 @@ export function HeroCard({
   progress,
   stats,
   countUp = true,
+  onBell,
+  bellCount = 0,
+  bellLabel,
   className,
 }: {
   greeting: string
@@ -36,6 +39,10 @@ export function HeroCard({
   progress: number
   stats: [HeroStat, HeroStat, HeroStat]
   countUp?: boolean
+  /** Bell opens the messages queue; the dot shows how many are waiting. */
+  onBell?: () => void
+  bellCount?: number
+  bellLabel?: string
   className?: string
 }) {
   const { t } = useTranslation()
@@ -63,10 +70,16 @@ export function HeroCard({
           </span>
           <button
             type="button"
-            aria-label={t('common.notifications')}
-            className="grid size-11 place-items-center rounded-full text-white glass-panel"
+            onClick={onBell}
+            aria-label={bellLabel ?? t('common.notifications')}
+            className="relative grid size-11 place-items-center rounded-full text-white glass-panel"
           >
-            <Bell size={19} />
+            <Bell size={19} aria-hidden="true" />
+            {bellCount > 0 && (
+              <span className="absolute -end-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-white px-1 text-[11px] font-bold text-brand-900 num">
+                {bellCount > 99 ? '99+' : bellCount}
+              </span>
+            )}
           </button>
         </div>
       </header>

@@ -20,6 +20,8 @@ import { Sheet } from '@/components/ui/dialog'
 import { useOwnerGym } from '@/features/app/owner'
 import { stopSupport } from '@/features/auth/session'
 import { cn } from '@/lib/cn'
+import { OfflineBanner } from '@/offline/OfflineBanner'
+import { useQueueSync } from '@/offline/queue'
 import { BottomNav } from './BottomNav'
 import { Sidebar } from './Sidebar'
 import { SubscriptionBanner } from './SubscriptionBanner'
@@ -48,6 +50,8 @@ export default function AppShell() {
   const { gym, support, readOnly } = useOwnerGym()
   const [addOpen, setAddOpen] = useState(false)
   const value = activeNav(pathname)
+  // Offline items only replay for the signed-in owner (never in support mode).
+  useQueueSync(gym.id, !support)
 
   const items = [
     { value: 'home', label: t('nav.home'), icon: House },
@@ -61,8 +65,8 @@ export default function AppShell() {
   // Items for later phases are shown so the owner knows they are coming.
   const addActions: { key: string; label: string; icon: LucideIcon; to?: string }[] = [
     { key: 'member', label: t('actions.addMember'), icon: UserPlus, to: '/app/members/new' },
-    { key: 'fee', label: t('actions.collectFee'), icon: Wallet },
-    { key: 'checkin', label: t('app.checkInMode'), icon: ScanLine },
+    { key: 'fee', label: t('actions.collectFee'), icon: Wallet, to: '/app/fee' },
+    { key: 'checkin', label: t('app.checkInMode'), icon: ScanLine, to: '/app/checkin' },
     { key: 'lead', label: t('app.addLead'), icon: UserRoundSearch },
     { key: 'expense', label: t('app.addExpense'), icon: ReceiptText },
   ]
@@ -107,6 +111,7 @@ export default function AppShell() {
 
         <main className="mx-auto flex max-w-[1200px] flex-col gap-5 px-5 pt-5 pb-32 lg:px-8 lg:pb-12">
           {!support && <SubscriptionBanner gym={gym} />}
+          {!support && <OfflineBanner gymId={gym.id} />}
           <Outlet />
         </main>
       </div>

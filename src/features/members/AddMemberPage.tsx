@@ -124,6 +124,11 @@ export default function AddMemberPage() {
         paymentAmount: v.plan_id ? toRupees(v.payment_amount) : 0,
         paymentMethod: v.payment_method,
       })
+      if (result.offline) {
+        toast.success(t('offline.savedMember'))
+        void navigate('/app/members')
+        return
+      }
       if (result.photoFailed) toast.warning(t('members.form.photoFailed'))
       setDone({ ...result, name: v.full_name, phone: v.phone })
     } catch (e) {

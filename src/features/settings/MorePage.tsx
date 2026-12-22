@@ -1,4 +1,5 @@
 import {
+  CalendarCheck,
   ChartPie,
   ChevronRight,
   LogOut,
@@ -6,6 +7,7 @@ import {
   Settings,
   Tags,
   UserRoundCog,
+  Wallet,
   type LucideIcon,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -25,10 +27,12 @@ export default function MorePage() {
   const { support } = useOwnerGym()
 
   const items: { key: string; label: string; icon: LucideIcon; to?: string }[] = [
+    { key: 'payments', label: t('payments.title'), icon: Wallet, to: '/app/payments' },
+    { key: 'attendance', label: t('attendance.title'), icon: CalendarCheck, to: '/app/attendance' },
     { key: 'plans', label: t('plans.title'), icon: Tags, to: '/app/plans' },
     { key: 'trainers', label: t('app.trainers'), icon: UserRoundCog },
-    { key: 'qr', label: t('app.qrCards'), icon: QrCode },
-    { key: 'settings', label: t('nav.settings'), icon: Settings },
+    { key: 'qr', label: t('app.qrCards'), icon: QrCode, to: '/app/qr-cards' },
+    { key: 'settings', label: t('nav.settings'), icon: Settings, to: '/app/settings' },
   ]
 
   return (

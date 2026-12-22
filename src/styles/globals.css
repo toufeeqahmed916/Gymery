@@ -421,3 +421,23 @@ html[lang='ur'] .line-clamp-2 {
   padding-block: 0.4em;
   margin-block: -0.4em;
 }
+
+/* Native <progress> in the plum style (Messages "6 of 10 sent") */
+.progress-plum {
+  appearance: none;
+  border: 0;
+  background-color: var(--surface-2);
+}
+.progress-plum::-webkit-progress-bar {
+  background-color: var(--surface-2);
+  border-radius: 9999px;
+}
+.progress-plum::-webkit-progress-value {
+  background-color: var(--accent);
+  border-radius: 9999px;
+  transition: width 300ms ease-out;
+}
+.progress-plum::-moz-progress-bar {
+  background-color: var(--accent);
+  border-radius: 9999px;
+}

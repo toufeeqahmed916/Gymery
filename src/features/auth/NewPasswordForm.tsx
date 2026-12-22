@@ -13,7 +13,8 @@ import { newPasswordSchema, type NewPasswordValues } from './schemas'
 import { homePath, refreshAuthState } from './session'
 
 /** Sets a new password for the signed-in user, clears must_change_password, goes home. */
-export function NewPasswordForm() {
+/** `onDone` (Settings): stay on the page; otherwise go to the signed-in home. */
+export function NewPasswordForm({ onDone }: { onDone?: () => void } = {}) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const [formError, setFormError] = useState<string | null>(null)
@@ -34,7 +35,8 @@ export function NewPasswordForm() {
     if (flagError) console.error(flagError)
     toast.success(t('auth.passwordSaved'))
     const state = await refreshAuthState()
-    void navigate(homePath(state), { replace: true })
+    if (onDone) onDone()
+    else void navigate(homePath(state), { replace: true })
   }
 
   return (

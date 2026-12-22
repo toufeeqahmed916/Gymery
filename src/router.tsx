@@ -33,6 +33,13 @@ export const router = createBrowserRouter([
       import('@/features/get-access/GetAccessPage').then((m) => ({ Component: m.default })),
   },
 
+  {
+    // member card link (§7.4): no login, no Supabase session
+    path: '/m/:token',
+    lazy: () =>
+      import('@/features/member-card/MemberCardPage').then((m) => ({ Component: m.default })),
+  },
+
   // ---- signed in
   {
     path: '/change-password',
@@ -84,6 +91,31 @@ export const router = createBrowserRouter([
           import('@/features/members/EditMemberPage').then((m) => ({ Component: m.default })),
       },
       {
+        path: 'fee',
+        lazy: () =>
+          import('@/features/payments/CollectFeePage').then((m) => ({ Component: m.default })),
+      },
+      {
+        path: 'payments',
+        lazy: () =>
+          import('@/features/payments/PaymentsPage').then((m) => ({ Component: m.default })),
+      },
+      {
+        path: 'checkin',
+        lazy: () =>
+          import('@/features/attendance/CheckinPage').then((m) => ({ Component: m.default })),
+      },
+      {
+        path: 'attendance',
+        lazy: () =>
+          import('@/features/attendance/AttendancePage').then((m) => ({ Component: m.default })),
+      },
+      {
+        path: 'qr-cards',
+        lazy: () =>
+          import('@/features/attendance/QrCardsPage').then((m) => ({ Component: m.default })),
+      },
+      {
         path: 'plans',
         lazy: () => import('@/features/plans/PlansPage').then((m) => ({ Component: m.default })),
       },
@@ -91,6 +123,16 @@ export const router = createBrowserRouter([
         path: 'insights',
         lazy: () =>
           import('@/features/settings/MorePage').then((m) => ({ Component: m.InsightsPage })),
+      },
+      {
+        path: 'messages',
+        lazy: () =>
+          import('@/features/messages/MessagesPage').then((m) => ({ Component: m.default })),
+      },
+      {
+        path: 'settings',
+        lazy: () =>
+          import('@/features/settings/SettingsPage').then((m) => ({ Component: m.default })),
       },
       {
         path: 'more',

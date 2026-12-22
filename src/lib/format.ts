@@ -25,6 +25,25 @@ export function formatRs(value: number, grouping: DigitGrouping = 'lakh'): strin
 }
 
 /**
+ * Short money for tight spots (hero stat strip): "Rs 9,500", "Rs 11.5k", then
+ * "Rs 1.2L" / "Rs 1.5Cr" (lakh) or "Rs 1.2M" (international). Below 10,000 it is the full amount.
+ */
+export function formatCompactRs(value: number, grouping: DigitGrouping = 'lakh'): string {
+  const v = Math.abs(value)
+  const sign = value < 0 ? '-' : ''
+  const short = (n: number) => {
+    const r = Math.round(n * 10) / 10
+    return Number.isInteger(r) || r >= 100 ? r.toFixed(0) : r.toFixed(1)
+  }
+  if (grouping === 'lakh') {
+    if (v >= 1_00_00_000) return `${sign}Rs ${short(v / 1_00_00_000)}Cr`
+    if (v >= 1_00_000) return `${sign}Rs ${short(v / 1_00_000)}L`
+  } else if (v >= 1_000_000) return `${sign}Rs ${short(v / 1_000_000)}M`
+  if (v >= 10_000) return `${sign}Rs ${short(v / 1_000)}k`
+  return formatRs(value, grouping)
+}
+
+/**
  * Splits a formatted amount so the last digit group can be shown lighter
  * (AmountDisplay, §6.1): 248600 → { head: "2,48,", tail: "600" }.
  */

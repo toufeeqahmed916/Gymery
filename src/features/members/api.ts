@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { gymKeys } from '@/features/app/owner'
 import { compressImage } from '@/lib/image'
+import { cacheMembers, enqueue, isNetworkError } from '@/offline/queue'
 import { supabase } from '@/lib/supabase'
 import type { Database, Json, PaymentMethod, Tables, Views } from '@/types/database'
 
@@ -25,7 +26,10 @@ export function useMembers(gymId: string) {
         .eq('gym_id', gymId)
         .order('full_name')
       if (error) throw error
-      return data.map((m) => ({ ...m, dues: Number(m.dues) }))
+      const rows = data.map((m) => ({ ...m, dues: Number(m.dues) }))
+      // Scanner copy for offline check-in (§12); never blocks the list.
+      void cacheMembers(gymId, rows).catch((err: unknown) => console.warn('member cache', err))
+      return rows
     },
   })
 }
@@ -187,23 +191,15 @@ export type AddMemberResult = {
   photoFailed?: boolean
 }
 
+export type AddMemberOutcome = { offline: true } | (AddMemberResult & { offline?: false })
+
 export function useAddMember(gymId: string) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async (input: NewMemberInput): Promise<AddMemberResult> => {
-      let photoPath: string | null = null
-      let photoFailed = false
-      if (input.photo) {
-        try {
-          photoPath = await uploadPhoto(gymId, input.id, input.photo)
-        } catch (err) {
-          console.warn('member photo', err)
-          photoFailed = true
-        }
-      }
-      const { data, error } = await supabase.rpc('rpc_add_member', {
+    mutationFn: async (input: NewMemberInput): Promise<AddMemberOutcome> => {
+      const args = {
         p_id: input.id,
-        p_member: { ...input.member, photo_url: photoPath } as Json,
+        p_member: { ...input.member, photo_url: null } as Record<string, Json>,
         p_plan_id: input.planId,
         p_start_date: input.startDate,
         p_discount: input.discount,
@@ -211,11 +207,44 @@ export function useAddMember(gymId: string) {
         p_admission_fee: input.admissionFee,
         p_payment_amount: input.paymentAmount,
         p_payment_method: input.paymentMethod,
-      })
-      if (error) throw error
+      }
+      // No internet: save on the phone, sync later (§12). p_id makes the replay safe.
+      const queueIt = async (): Promise<AddMemberOutcome> => {
+        const file = input.photo
+          ? await compressImage(input.photo, 'photo').catch(() => null)
+          : null
+        await enqueue({
+          id: input.id,
+          gymId,
+          kind: 'member',
+          args,
+          label: input.member.full_name ?? '',
+          file,
+        })
+        return { offline: true }
+      }
+      if (!navigator.onLine) return queueIt()
+
+      let photoFailed = false
+      if (input.photo) {
+        try {
+          args.p_member.photo_url = await uploadPhoto(gymId, input.id, input.photo)
+        } catch (err) {
+          if (isNetworkError(err)) return queueIt()
+          console.warn('member photo', err)
+          photoFailed = true
+        }
+      }
+      const { data, error } = await supabase.rpc('rpc_add_member', args)
+      if (error) {
+        if (isNetworkError(error)) return queueIt()
+        throw error
+      }
       return { ...(data as AddMemberResult), photoFailed }
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: gymKeys.members(gymId) }),
+    onSuccess: (r) => {
+      if (!r.offline) void qc.invalidateQueries({ queryKey: gymKeys.members(gymId) })
+    },
   })
 }
 

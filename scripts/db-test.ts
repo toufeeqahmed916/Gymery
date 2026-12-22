@@ -345,19 +345,23 @@ async function main() {
       `select max(end_date)::text end_date from public.memberships where member_id = $1`,
       [memberA],
     )
-    await as('authenticated', ownerA, () =>
-      db.query(`select public.rpc_collect_payment($1, $2, 3000, 'easypaisa', null, $3)`, [
+    const res = await as('authenticated', ownerA, () =>
+      one<{
+        r: { paid_membership: { start_date: string; end_date: string } | null }
+      }>(`select public.rpc_collect_payment($1, $2, 3000, 'easypaisa', null, $3) r`, [
         crypto.randomUUID(),
         memberA,
         monthlyA,
       ]),
     )
-    const ms = await rows<{ start_date: string }>(
-      `select start_date::text from public.memberships where member_id = $1 order by start_date`,
+    const ms = await rows<{ start_date: string; end_date: string }>(
+      `select start_date::text, end_date::text from public.memberships where member_id = $1 order by start_date`,
       [memberA],
     )
     const next = new Date(Date.parse(before.end_date) + 86400000).toISOString().slice(0, 10)
     assert.equal(ms.at(-1)?.start_date, next)
+    // the receipt shows the renewed plan's dates, not the current one (1200)
+    assert.equal(res.r.paid_membership?.end_date, ms.at(-1)?.end_date)
   })
   await test('owner B cannot see or touch gym A payments', async () => {
     await as('authenticated', ownerB, async () => {
@@ -895,6 +899,115 @@ async function main() {
     await as('authenticated', ownerA, () =>
       fails(`select public.admin_support_view($1)`, [gymA], /super_admin_only/),
     )
+  })
+
+  console.log('Messages, Home trend, member card (Phase 7)')
+  await test('format_amount: lakh and international grouping', async () => {
+    const r = await one<Record<string, string>>(
+      `select public.format_amount(248600) a, public.format_amount(3000) b,
+              public.format_amount(12345678) c, public.format_amount(500) d,
+              public.format_amount(248600, 'international') e, public.format_amount(0) f`,
+    )
+    assert.deepEqual(r, {
+      a: '2,48,600',
+      b: '3,000',
+      c: '1,23,45,678',
+      d: '500',
+      e: '248,600',
+      f: '0',
+    })
+  })
+  await test('queue: renewal (D-3) + birthday, rendered, no duplicates, {card_link} kept', async () => {
+    const m = await as('authenticated', ownerB, () =>
+      one<{ id: string }>(
+        `insert into public.members (gym_id, full_name, phone, dob)
+         values ($1, 'Hamza Ali', '+923331112222', (public.today_pk() - interval '25 years')::date)
+         returning id`,
+        [gymB],
+      ),
+    )
+    await as('authenticated', ownerB, () =>
+      db.query(`select public.rpc_add_membership($1, $2, public.today_pk() - 26)`, [
+        m.id,
+        monthlyB,
+      ]),
+    )
+    await db.query(
+      `update public.message_templates set body = body || ' {card_link}'
+        where gym_id = $1 and key = 'birthday' and language = 'en'`,
+      [gymB],
+    )
+    const first = await as('authenticated', ownerB, () =>
+      one<{ n: number }>(`select public.rpc_generate_messages() n`),
+    )
+    const again = await as('authenticated', ownerB, () =>
+      one<{ n: number }>(`select public.rpc_generate_messages() n`),
+    )
+    assert.ok(first.n >= 2, `added ${first.n}`)
+    assert.equal(again.n, 0)
+    const q = await as('authenticated', ownerB, () =>
+      rows<{ reason: string; text: string; status: string }>(
+        `select reason, text, status from public.message_queue where member_id = $1 order by reason`,
+        [m.id],
+      ),
+    )
+    const renewal = q.find((x) => x.reason === 'renewal')
+    const birthday = q.find((x) => x.reason === 'birthday')
+    assert.ok(renewal && birthday, JSON.stringify(q))
+    assert.match(renewal.text, /Hamza Ali.*Powerhouse.*\(3 days left\).*Rs 3,000/)
+    assert.match(birthday.text, /\{card_link\}$/)
+    assert.equal(renewal.status, 'pending')
+    // owner A never sees gym B's queue; anon cannot generate
+    const seenByA = await as('authenticated', ownerA, () =>
+      rows(`select id from public.message_queue where gym_id = $1`, [gymB]),
+    )
+    assert.equal(seenByA.length, 0)
+    await as('anon', null, () => fails(`select public.rpc_generate_messages()`, [], /permission/))
+    // marking as sent is a plain update for the owner
+    await as('authenticated', ownerB, () =>
+      db.query(
+        `update public.message_queue set status = 'sent' where member_id = $1 and reason = 'renewal'`,
+        [m.id],
+      ),
+    )
+    const sent = await one<{ sent_by: string; sent_at: string | null }>(
+      `select sent_by, sent_at from public.message_queue where member_id = $1 and reason = 'renewal'`,
+      [m.id],
+    )
+    assert.equal(sent.sent_by, ownerB)
+    assert.ok(sent.sent_at)
+  })
+  await test('read-only gym: generating messages does nothing', async () => {
+    const r = await as('authenticated', ownerC, () =>
+      one<{ n: number }>(`select public.rpc_generate_messages() n`),
+    )
+    assert.equal(r.n, 0)
+  })
+  await test('dashboard_trend: daily totals for the owner only', async () => {
+    const t = await as('authenticated', ownerA, () =>
+      one<{ t: Record<string, number> }>(`select public.dashboard_trend() t`),
+    )
+    assert.ok(Object.values(t.t).reduce((a, b) => a + Number(b), 0) > 0, JSON.stringify(t.t))
+    const other = await as('authenticated', ownerB, () =>
+      one<{ t: Record<string, number> | null }>(`select public.dashboard_trend($1) t`, [gymA]),
+    )
+    assert.equal(other.t, null)
+  })
+  await test('member card receipts carry a description', async () => {
+    const card = await as('service_role', null, () =>
+      one<{ c: { receipts: { description: string; receipt_no: string }[] } }>(
+        `select public.get_member_card($1) c`,
+        [tokenA],
+      ),
+    )
+    assert.ok(card.c.receipts.length > 0)
+    assert.ok(
+      card.c.receipts.every((r) => !!r.description),
+      JSON.stringify(card.c.receipts),
+    )
+  })
+  await test('all-gyms job runs', async () => {
+    await db.query(`select public.generate_all_message_queues()`)
   })
 
   await test('daily jobs run cleanly', async () => {

@@ -186,6 +186,30 @@ type CheckinRow = GymOwned & {
 
 type MessageTemplateRow = GymOwned & { key: string; language: 'en' | 'ur'; body: string }
 
+export type MessageReason =
+  | 'renewal'
+  | 'overdue'
+  | 'due_fee'
+  | 'inactive'
+  | 'win_back'
+  | 'birthday'
+  | 'lead_follow_up'
+  | 'trial_ending'
+  | 'welcome'
+  | 'receipt'
+
+type MessageQueueRow = GymOwned & {
+  member_id: string | null
+  lead_id: string | null
+  reason: MessageReason
+  template_key: string
+  text: string
+  due_date: string
+  status: 'pending' | 'sent' | 'skipped'
+  sent_at: string | null
+  sent_by: string | null
+}
+
 export type MemberStatusRow = {
   id: string
   gym_id: string
@@ -207,6 +231,7 @@ export type MemberStatusRow = {
   end_date: string | null
   days_left: number | null
   dues: number
+  card_token: string
 }
 
 /** Insert shape for a gym table: server fills ids, timestamps, gym defaults. */
@@ -324,6 +349,11 @@ export type Database = {
         'gym_id' | 'key' | 'language' | 'body',
         'body'
       >
+      message_queue: GymTable<
+        MessageQueueRow,
+        'gym_id' | 'reason' | 'template_key' | 'text',
+        'status' | 'sent_at' | 'sent_by'
+      >
       platform_payments: {
         Row: PlatformPaymentRow
         Insert: never
@@ -386,6 +416,37 @@ export type Database = {
       }
       rpc_unfreeze: { Args: { p_freeze_id: string }; Returns: Json }
       rpc_regenerate_card_token: { Args: { p_member_id: string }; Returns: string }
+      rpc_generate_messages: { Args: never; Returns: number }
+      dashboard_trend: { Args: { p_gym_id?: string | null }; Returns: Json }
+      v_today_dashboard: { Args: { p_gym_id?: string | null }; Returns: Json }
+      rpc_collect_payment: {
+        Args: {
+          p_id: string
+          p_member_id: string
+          p_amount: number
+          p_method: PaymentMethod
+          p_invoice_id?: string | null
+          p_plan_id?: string | null
+          p_discount?: number
+          p_discount_reason?: string | null
+          p_paid_at?: string | null
+          p_note?: string | null
+          p_screenshot_url?: string | null
+        }
+        Returns: Json
+      }
+      rpc_void_payment: { Args: { p_payment_id: string; p_reason: string }; Returns: Json }
+      rpc_checkin: {
+        Args: {
+          p_member_code?: string | null
+          p_member_id?: string | null
+          p_id?: string | null
+          p_checked_at?: string | null
+          p_source?: 'qr' | 'manual' | 'offline_sync'
+          p_allow_expired?: boolean
+        }
+        Returns: Json
+      }
       admin_support_view: { Args: { p_gym_id: string }; Returns: undefined }
       rpc_password_changed: { Args: never; Returns: undefined }
       admin_list_gyms: { Args: never; Returns: AdminGymRow[] }

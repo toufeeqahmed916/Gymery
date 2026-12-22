@@ -53,7 +53,7 @@ npm run db:types
 `db:types` writes `src/types/database.ts`.
 
 **No CLI?** Open **SQL Editor** and run each file of `supabase/migrations/` in
-order (0100 → 1100 …), one at a time. Do not run `seed.sql` on the hosted project
+order (0100 → 1200 …), one at a time. Do not run `seed.sql` on the hosted project
 (it is for a local Docker stack only). New phases add new files: run only the new
 ones, never a file again.
 
@@ -68,16 +68,17 @@ then replaces it with the generated version (same shape).
 The super admin panel uses two server functions (they hold the service role key,
 which must never be in the browser):
 
-| Function               | File                                               |
-| ---------------------- | -------------------------------------------------- |
-| `admin-create-gym`     | `supabase/functions/admin-create-gym/index.ts`     |
-| `admin-reset-password` | `supabase/functions/admin-reset-password/index.ts` |
+| Function                        | File                                               |
+| ------------------------------- | -------------------------------------------------- |
+| `admin-create-gym`              | `supabase/functions/admin-create-gym/index.ts`     |
+| `admin-reset-password`          | `supabase/functions/admin-reset-password/index.ts` |
+| `member-card` (Phase 7, public) | `supabase/functions/member-card/index.ts`          |
 
 **Dashboard (no CLI):** **Edge Functions → Deploy a new function → Via Editor**.
 Name it exactly as in the table, replace the sample code with the whole file,
 click **Deploy**. Then open the function → **Details** and turn **"Verify JWT"
-OFF** (the function checks the caller is the super admin itself). Repeat for the
-second function.
+OFF** (the admin functions check the caller is the super admin themselves; `member-card`
+is public and only answers a valid card token). Repeat for each function.
 
 **CLI:** `supabase functions deploy admin-create-gym` and
 `supabase functions deploy admin-reset-password` (`config.toml` already turns

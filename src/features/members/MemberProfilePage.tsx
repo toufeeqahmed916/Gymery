@@ -12,6 +12,7 @@ import {
   UserX,
   Wallet,
   type LucideIcon,
+  QrCode,
 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -42,6 +43,7 @@ import {
   type MemberDetail,
 } from './api'
 import { cardLink, memberBadge } from './lib'
+import { PaymentDetailSheet } from '@/features/payments/PaymentDetailSheet'
 import { ChangePlanSheet, FreezeSheet, RenewSheet } from './MemberSheets'
 import { useWelcomeText } from './hooks'
 
@@ -83,6 +85,8 @@ function Profile({ detail }: { detail: MemberDetail }) {
   const unfreeze = useUnfreeze(gym.id, member.id)
   const [tab, setTab] = useState<Tab>('payments')
   const [sheet, setSheet] = useState<SheetKind>(null)
+  const [receiptId, setReceiptId] = useState<string | null>(null)
+  const openReceipt = (id: string) => setReceiptId(id)
 
   const today = todayPK()
   const current = memberships.find((m) => m.id === status?.membership_id) ?? null
@@ -268,10 +272,13 @@ function Profile({ detail }: { detail: MemberDetail }) {
               ))}
             </ul>
           )}
-          {dues > 0 && (
-            <Button variant="secondary" disabled>
+          {!readOnly && member.active && (
+            <Button
+              variant={dues > 0 ? 'primary' : 'secondary'}
+              onClick={() => void navigate(`/app/fee?member=${member.id}`)}
+            >
               <Wallet size={16} aria-hidden="true" />
-              {t('actions.collectFee')} · {t('app.soon')}
+              {t('actions.collectFee')}
             </Button>
           )}
         </Card>
@@ -290,6 +297,13 @@ function Profile({ detail }: { detail: MemberDetail }) {
           </div>
         )}
         <ActionRow icon={Copy} label={t('members.copyCard')} onClick={() => void copyLink()} />
+        {member.active && (
+          <ActionRow
+            icon={QrCode}
+            label={t('qr.card')}
+            onClick={() => void navigate(`/app/qr-cards?member=${member.id}`)}
+          />
+        )}
         {canChangePlan && (
           <ActionRow
             icon={Repeat}
@@ -333,13 +347,19 @@ function Profile({ detail }: { detail: MemberDetail }) {
             <ul className="divide-y divide-border">
               {detail.payments.map((p) => (
                 <li key={p.id} className={cn(p.voided && 'opacity-55')}>
-                  <TransactionRow
-                    icon={Wallet}
-                    title={p.receipt_no}
-                    subline={`${formatDate(p.paid_at)} · ${t(`fee.methods.${p.method}`)}`}
-                    amount={p.amount}
-                    meta={p.voided ? t('members.voided') : undefined}
-                  />
+                  <button
+                    type="button"
+                    onClick={() => void openReceipt(p.id)}
+                    className="w-full rounded-tile text-start transition-colors hover:bg-surface-2/60"
+                  >
+                    <TransactionRow
+                      icon={Wallet}
+                      title={p.receipt_no}
+                      subline={`${formatDate(p.paid_at)} · ${t(`fee.methods.${p.method}`)}`}
+                      amount={p.amount}
+                      meta={p.voided ? t('members.voided') : undefined}
+                    />
+                  </button>
                 </li>
               ))}
             </ul>
@@ -391,6 +411,7 @@ function Profile({ detail }: { detail: MemberDetail }) {
           onClose={() => setSheet(null)}
         />
       )}
+      <PaymentDetailSheet paymentId={receiptId} onClose={() => setReceiptId(null)} />
       {sheet === 'change' && current && (
         <ChangePlanSheet
           gymId={gym.id}

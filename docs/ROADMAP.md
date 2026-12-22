@@ -107,7 +107,11 @@ HeroCard, StatTile, SegmentedControl, AmountDisplay, TrendChart, CategoryBar, Ri
 - Receipt numbering `{PREFIX}-{YYYY}-{0001}`, receipt PNG, share via Web Share / wa.me.
 - Payments list (All · Paid · Partial · Pending), grouped by day, totals by method, void with reason, export.
 
-**Your steps (expected):** `npm run db:push` if new migrations; test a payment + receipt share on your Android phone (WhatsApp); commit + push.
+**Your steps:**
+
+1. SQL Editor → run `supabase/migrations/20261222001200_payments.sql`, then `notify pgrst, 'reload schema';`.
+2. On your Android phone: collect a fee, tap "Send receipt on WhatsApp", pick WhatsApp, check the image + text.
+3. Commit + push.
 
 ## Phase 6 — Check-in & attendance
 
@@ -116,7 +120,13 @@ HeroCard, StatTile, SegmentedControl, AmountDisplay, TrendChart, CategoryBar, Ri
 - Attendance: today live, by date, per member, peak-hours chart; streaks.
 - Member QR cards: image + A4 PDF sheet.
 
-**Your steps (expected):** test the camera scanner on your phone (needs HTTPS or localhost: use the LAN URL from `npm run dev -- --host` via a tunnel, or wait for the Phase 9 deploy); test offline (airplane mode) check-ins; commit + push.
+**Your steps:**
+
+1. No SQL this phase (the check-in RPC already exists).
+2. Phone tests: the camera needs HTTPS, so test the scanner after the Phase 9 deploy (or through an HTTPS tunnel). Until then use "Phone digits".
+3. Offline test: open Members once while online, turn on airplane mode, check someone in, then turn the internet back on. The banner should clear and Attendance should show the check-in as "Offline".
+4. Print a QR sheet from More → Member QR cards → A4 sheet, and scan a printed QR in check-in mode.
+5. Commit + push.
 
 ## Phase 7 — Home, messages, member card (MVP finish)
 
@@ -128,7 +138,14 @@ HeroCard, StatTile, SegmentedControl, AmountDisplay, TrendChart, CategoryBar, Ri
 
 **Done when (MVP acceptance):** an owner can run a full day without paper and members receive their card link.
 
-**Your steps (expected):** `npm run db:push` (adds the 07:00 message cron); `supabase functions deploy member-card`; check Database → Cron Jobs shows the 3 jobs; open a member card link on a phone; commit + push.
+**Your steps:**
+
+1. SQL Editor → run `supabase/migrations/20261223001300_messages_dashboard.sql`, then `20261223001400_messages_cron.sql` (one query each), then `notify pgrst, 'reload schema';`.
+2. Database → Cron Jobs: you should now see 3 jobs (the two daily jobs from Phase 2 plus `gymery-message-queue` at 02:00 UTC = 07:00 PKT).
+3. Edge Functions → Deploy a new function → Via Editor → name `member-card`, paste `supabase/functions/member-card/index.ts`, Deploy, then turn **Verify JWT OFF**.
+4. `.env.local`: `VITE_APP_URL` = the address members will open (for now `http://localhost:5173`; after Phase 9 your Vercel/domain URL). Restart `npm run dev`.
+5. Phone tests (only to your own numbers): open Messages, send one reminder on WhatsApp; open a member profile → Send member card; open the link on the phone and check the QR, dues, receipts.
+6. Commit + push (Phases 5, 6 and 7 are all still uncommitted).
 
 ## Phase 8 — Growth features
 
