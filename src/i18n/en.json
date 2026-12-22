@@ -12,8 +12,6 @@
     "readOnlyHint": "This gym is read-only right now, so nothing can be added or changed.",
     "supportBanner": "Support mode · viewing {{gym}} · read-only",
     "exitSupport": "Exit",
-    "insightsSoon": "Insights are coming",
-    "insightsSoonBody": "Charts for income, members and profit arrive in a later update.",
     "trainers": "Trainers",
     "qrCards": "Member QR cards"
   },
@@ -131,7 +129,28 @@
     "renewalRate": "Renewal rate",
     "profit": "Profit",
     "expenses": "Expenses",
-    "ofTarget": "{{percent}}% of target"
+    "ofTarget": "{{percent}}% of target",
+    "export": "Export",
+    "noCompare": "Nothing to compare yet",
+    "vsPrevious": "{{value}} vs previous period",
+    "previousWas": "Previous period: {{amount}}",
+    "renewals": "Renewals",
+    "churned": "Did not renew",
+    "renewedOf": "{{renewed}} of {{ended}} renewed",
+    "perMember": "Per paying member",
+    "ptRevenue": "PT revenue",
+    "loss": "Loss",
+    "leadsJoined": "Leads joined",
+    "referrals": "Referrals",
+    "byMethod": "Collections by method",
+    "noMoney": "No payments in this period yet",
+    "exportCols": {
+      "item": "Item",
+      "value": "Value",
+      "period": "Period",
+      "previous": "Previous period",
+      "summary": "Summary"
+    }
   },
   "members": {
     "title": "Members",
@@ -258,7 +277,8 @@
       "healthPlaceholder": "Injuries, blood pressure, etc.",
       "trainer": "Trainer",
       "save": "Save member",
-      "saveWithPayment": "Save member · {{amount}} paid"
+      "saveWithPayment": "Save member · {{amount}} paid",
+      "referredBy": "Referred by (optional)"
     },
     "freeze": {
       "allowance": "This plan allows {{max}} freeze days · {{used}} used · {{left}} left.",
@@ -275,7 +295,11 @@
       "unfreezeBody": "End the freeze today. Unused days come off the end date.",
       "returned_one": "Unfrozen · {{count}} day returned",
       "returned_other": "Unfrozen · {{count}} days returned"
-    }
+    },
+    "referredBy": "Referred by",
+    "referred_one": "Brought {{count}} member",
+    "referred_other": "Brought {{count}} members",
+    "referralReward": "Referral reward: {{reward}}"
   },
   "plans": {
     "monthly": "Monthly",
@@ -407,7 +431,26 @@
         "title": "Could not load your card",
         "body": "Check your internet and try again."
       }
-    }
+    },
+    "streakTitle": "Your streak",
+    "days_one": "day",
+    "days_other": "days",
+    "streakOn_one": "{{count}}-day streak, keep going!",
+    "streakOn_other": "{{count}}-day streak, keep going!",
+    "streakStart": "Check in today to start a streak",
+    "visitsThisMonth_one": "{{count}} visit this month",
+    "visitsThisMonth_other": "{{count}} visits this month",
+    "attendanceLabel_one": "This month: {{count}} visit",
+    "attendanceLabel_other": "This month: {{count}} visits",
+    "visited": "visited",
+    "ptTitle": "Personal training",
+    "ptLeft_one": "{{count}} session left",
+    "ptLeft_other": "{{count}} sessions left",
+    "workoutTitle": "Workout plan",
+    "restDay": "Rest day",
+    "dietTitle": "Diet plan",
+    "progressTitle": "Progress",
+    "measuredOn": "Measured {{date}}"
   },
   "streak": {
     "label": "Workout streak",
@@ -1140,6 +1183,217 @@
     "account": {
       "title": "Account",
       "changePassword": "Change password"
+    },
+    "referralReward": "Referral reward (optional)",
+    "referralRewardHint": "Shown on a member's profile when they bring a friend.",
+    "referralRewardPlaceholder": "e.g. 1 week free per friend who joins"
+  },
+  "expenses": {
+    "title": "Expenses",
+    "add": "Add expense",
+    "save": "Save expense · {{amount}}",
+    "saved": "Expense saved · {{amount}}",
+    "category": "Expense type",
+    "pickCategory": "Pick an expense type",
+    "categories": {
+      "rent": "Rent",
+      "electricity": "Electricity",
+      "salaries": "Salaries",
+      "equipment": "Equipment",
+      "maintenance": "Maintenance",
+      "marketing": "Marketing",
+      "other": "Other"
+    },
+    "notePlaceholder": "What was it for?",
+    "receiptFailed": "Expense saved, but the receipt photo could not be uploaded",
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month",
+    "collected": "Collected",
+    "spent": "Spent",
+    "profit": "Profit",
+    "loss": "Loss",
+    "byType": "Expenses by type",
+    "empty": "No expenses this month",
+    "emptyBody": "Add rent, bills and salaries to see your real profit.",
+    "viewReceipt": "View receipt",
+    "delete": "Delete expense",
+    "deleteTitle": "Delete this expense?",
+    "deleteBody": "It will be removed from your totals. This cannot be undone."
+  },
+  "leads": {
+    "title": "Leads",
+    "add": "Add lead",
+    "edit": "Edit lead",
+    "delete": "Delete lead",
+    "deleteTitle": "Delete {{name}}?",
+    "deleteBody": "The lead and its follow-ups will be removed.",
+    "empty": "No leads in {{stage}}",
+    "emptyBody": "Add walk-ins and calls so nobody is forgotten.",
+    "stages": {
+      "new": "New",
+      "contacted": "Contacted",
+      "trial": "Trial",
+      "joined": "Joined",
+      "lost": "Lost"
+    },
+    "sources": {
+      "walk_in": "Walk-in",
+      "call": "Call",
+      "instagram": "Instagram",
+      "facebook": "Facebook",
+      "referral": "Referral",
+      "other": "Other"
+    },
+    "followUp": "Follow up",
+    "followUpOn": "Follow up {{date}}",
+    "trialTill": "Trial till {{date}}",
+    "startTrial": "Start trial",
+    "trialTitle": "Trial pass for {{name}}",
+    "trialDays": "Trial length",
+    "trialStart": "Trial starts",
+    "trialStarted": "Trial started",
+    "days_one": "{{count}} day",
+    "days_other": "{{count}} days",
+    "convert": "Convert to member",
+    "convertingFrom": "Converting lead: {{name}}",
+    "linkFailed": "Member added, but the lead/referral link could not be saved",
+    "followUpMessage": "Assalam o Alaikum {member_name}, thank you for visiting {gym_name}! Any questions about joining? We would love to see you.",
+    "trialMessage": "Hi {member_name}, your trial at {gym_name} ends on {end_date}. Join today to keep training with us!",
+    "form": {
+      "name": "Name",
+      "phone": "Phone",
+      "source": "Source",
+      "followUp": "Next follow-up",
+      "interest": "Interest",
+      "interestPlaceholder": "e.g. weight loss, monthly plan",
+      "budget": "Budget",
+      "notes": "Notes",
+      "stage": "Stage"
     }
+  },
+  "measure": {
+    "title": "Measurements",
+    "add": "Add",
+    "addTitle": "Measurements · {{name}}",
+    "none": "No measurements yet.",
+    "delete": "Delete measurement",
+    "deleteTitle": "Delete this measurement?",
+    "deleteBody": "This cannot be undone.",
+    "needOne": "Enter at least one measurement",
+    "kg": "{{value}} kg",
+    "weightChart": "Weight over time",
+    "fields": {
+      "weight_kg": "Weight",
+      "body_fat": "Body fat",
+      "chest": "Chest",
+      "waist": "Waist",
+      "arms": "Arms"
+    },
+    "short": {
+      "weight_kg": "W",
+      "body_fat": "BF",
+      "chest": "C",
+      "waist": "Wa",
+      "arms": "A"
+    },
+    "units": {
+      "weight_kg": "kg",
+      "body_fat": "%",
+      "chest": "in",
+      "waist": "in",
+      "arms": "in"
+    }
+  },
+  "plansTab": {
+    "title": "Workout & diet",
+    "workout": "Workout plan",
+    "diet": "Diet plan",
+    "none": "Not set",
+    "add": "Add",
+    "days_one": "{{count}} day",
+    "days_other": "{{count}} days",
+    "kcal": "{{value}} kcal",
+    "protein": "{{value}} g protein",
+    "cardHint": "Shown on the member's card link.",
+    "name": "Plan name",
+    "workoutPlaceholder": "e.g. Beginner 3-day split",
+    "dietPlaceholder": "e.g. Fat loss 1800 kcal",
+    "dayN": "Day {{n}}",
+    "dayTitle": "Day {{n}} title",
+    "addDay": "Add day",
+    "exercises": "Exercises (one per line)",
+    "exercisesPlaceholder": "Bench press 3×10\nIncline dumbbell 3×12",
+    "removeBlock": "Remove",
+    "remove": "Remove plan",
+    "breakfast": "Breakfast",
+    "lunch": "Lunch",
+    "dinner": "Dinner",
+    "mealTitle": "Meal",
+    "foods": "Foods (one per line)",
+    "foodsPlaceholder": "4 egg whites\n2 roti\n1 cup daal",
+    "addMeal": "Add meal",
+    "macros": {
+      "calories": "kcal",
+      "protein": "Protein g",
+      "carbs": "Carbs g",
+      "fat": "Fat g"
+    }
+  },
+  "pt": {
+    "title": "Personal training",
+    "sell": "Sell PT",
+    "none": "No PT packages yet.",
+    "left": "left",
+    "validTill": "till {{date}}",
+    "markSession": "Mark session",
+    "marked_one": "Session marked · {{count}} left",
+    "marked_other": "Session marked · {{count}} left",
+    "sellTitle": "Sell PT · {{name}}",
+    "noPackages": "No PT packages yet. Create one first.",
+    "package": "Package",
+    "duesHint": "The price is added to the member's dues. Collect it now or later.",
+    "sellAndCollect": "Sell & collect {{amount}}",
+    "sellOnly": "Sell, collect later",
+    "sold": "{{name}} sold"
+  },
+  "trainers": {
+    "title": "Trainers & PT",
+    "add": "Add trainer",
+    "edit": "Edit trainer",
+    "addPackage": "Add PT package",
+    "editPackage": "Edit PT package",
+    "tabs": {
+      "trainers": "Trainers",
+      "packages": "PT packages"
+    },
+    "empty": "No trainers yet",
+    "emptyBody": "Add trainer names to assign members and sell PT. Trainers don't get a login.",
+    "statsFor": "{{month}}",
+    "commission": "{{pct}}% commission",
+    "salaryShort": "Salary {{amount}}",
+    "call": "Call {{name}}",
+    "stats": {
+      "members": "Members",
+      "sessions": "Sessions",
+      "ptRevenue": "PT sold",
+      "commissionDue": "Commission"
+    },
+    "pctInvalid": "Enter 0 to 100",
+    "form": {
+      "name": "Trainer name",
+      "phone": "Phone (optional)",
+      "salary": "Monthly salary",
+      "commission": "PT commission %",
+      "hint": "Trainers are names only. They never sign in.",
+      "active": "Active",
+      "packageName": "Package name",
+      "packagePlaceholder": "e.g. 12 sessions",
+      "sessions": "Sessions",
+      "price": "Price",
+      "validity": "Valid for (days)"
+    },
+    "noPackages": "No PT packages yet",
+    "noPackagesBody": "Create packages like 12 sessions in 30 days, then sell them from a member's profile.",
+    "packageLine": "{{sessions}} sessions · {{days}} days"
   }
 }

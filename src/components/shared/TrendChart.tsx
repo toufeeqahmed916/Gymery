@@ -13,11 +13,16 @@ export function TrendChart({
   height = 160,
   showPrevious = true,
   ariaLabel,
+  formatValue = formatRs,
+  domain = ['dataMin - 1000', 'dataMax + 2000'],
 }: {
   data: TrendPoint[]
   height?: number
   showPrevious?: boolean
   ariaLabel: string
+  /** Value pill text; defaults to rupees. */
+  formatValue?: (v: number) => string
+  domain?: [string | number, string | number]
 }) {
   const gradientId = useId().replace(/:/g, '')
   return (
@@ -38,7 +43,7 @@ export function TrendChart({
             interval="preserveStartEnd"
             tickMargin={8}
           />
-          <YAxis hide domain={['dataMin - 1000', 'dataMax + 2000']} />
+          <YAxis hide domain={domain} />
           <Tooltip
             cursor={{ stroke: 'var(--accent)', strokeOpacity: 0.25, strokeWidth: 24 }}
             content={({ active, payload }) => {
@@ -46,7 +51,7 @@ export function TrendChart({
               if (!active || typeof v !== 'number') return null
               return (
                 <span className="rounded-full bg-primary px-2.5 py-1 text-caption font-semibold text-white shadow-[0_3px_0_var(--primary-edge)]">
-                  {formatRs(v)}
+                  {formatValue(v)}
                 </span>
               )
             }}

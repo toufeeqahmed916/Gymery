@@ -363,6 +363,33 @@
     border-color: var(--border);
   }
 
+  /* Hand cursor on everything clickable (Tailwind's reset leaves buttons on the arrow). */
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  [role='tab'],
+  [role='switch'],
+  [role='option'],
+  [role='menuitem'],
+  a[href],
+  summary,
+  select:not(:disabled),
+  label:has(input:not(:disabled)),
+  input[type='checkbox']:not(:disabled),
+  input[type='radio']:not(:disabled),
+  input[type='file']:not(:disabled),
+  input[type='date']:not(:disabled)::-webkit-calendar-picker-indicator,
+  input[type='time']:not(:disabled)::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  [aria-disabled='true'],
+  input:disabled,
+  select:disabled,
+  textarea:disabled {
+    cursor: not-allowed;
+  }
+
   html {
     -webkit-tap-highlight-color: transparent;
     text-size-adjust: 100%;

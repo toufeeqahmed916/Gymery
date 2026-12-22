@@ -37,6 +37,7 @@ import { daysLeft, formatDate, formatPhonePK, formatRs, formatTime, todayPK } fr
 import {
   useMember,
   usePhotoUrls,
+  useReferrals,
   useRegenerateCardToken,
   useSetMemberActive,
   useUnfreeze,
@@ -46,6 +47,7 @@ import { cardLink, memberBadge } from './lib'
 import { PaymentDetailSheet } from '@/features/payments/PaymentDetailSheet'
 import { ChangePlanSheet, FreezeSheet, RenewSheet } from './MemberSheets'
 import { useWelcomeText } from './hooks'
+import { MemberTraining } from '@/features/trainers/MemberTraining'
 
 type Tab = 'payments' | 'attendance' | 'notes'
 type SheetKind = 'renew' | 'change' | 'freeze' | 'token' | 'active' | 'unfreeze' | null
@@ -328,6 +330,8 @@ function Profile({ detail }: { detail: MemberDetail }) {
         )}
       </Card>
 
+      <MemberTraining member={member} />
+
       {/* tabs */}
       <SegmentedControl
         label={t('members.tabsLabel')}
@@ -397,6 +401,7 @@ function Profile({ detail }: { detail: MemberDetail }) {
                 {member.goal}
               </p>
             )}
+            <Referrals member={member} />
           </div>
         )}
       </Card>
@@ -508,5 +513,53 @@ function ActionRow({
       <Icon size={18} aria-hidden="true" />
       {label}
     </button>
+  )
+}
+
+function Referrals({ member }: { member: { id: string; referred_by: string | null } }) {
+  const { t } = useTranslation()
+  const navigate = useNavigate()
+  const { gym, settings } = useOwnerGym()
+  const refs = useReferrals(gym.id, member.id, member.referred_by)
+  const by = refs.data?.by
+  const brought = refs.data?.brought ?? []
+  if (!by && brought.length === 0) return null
+  const link = (m: { id: string; full_name: string }) => (
+    <button
+      key={m.id}
+      type="button"
+      onClick={() => void navigate(`/app/members/${m.id}`)}
+      className="font-semibold text-accent-strong underline-offset-2 hover:underline"
+    >
+      {m.full_name}
+    </button>
+  )
+  return (
+    <div className="mt-1 flex flex-col gap-1.5 border-t border-border pt-3 text-body text-ink-2">
+      {by && (
+        <p dir="auto">
+          <span className="font-semibold text-ink">{t('members.referredBy')}: </span>
+          {link(by)}
+        </p>
+      )}
+      {brought.length > 0 && (
+        <p dir="auto">
+          <span className="font-semibold text-ink">
+            {t('members.referred', { count: brought.length })}:{' '}
+          </span>
+          {brought.map((m, i) => (
+            <span key={m.id}>
+              {i > 0 && ', '}
+              {link(m)}
+            </span>
+          ))}
+        </p>
+      )}
+      {brought.length > 0 && settings.referral_reward && (
+        <p dir="auto" className="text-caption text-ink-3">
+          {t('members.referralReward', { reward: settings.referral_reward })}
+        </p>
+      )}
+    </div>
   )
 }

@@ -122,7 +122,7 @@ export const router = createBrowserRouter([
       {
         path: 'insights',
         lazy: () =>
-          import('@/features/settings/MorePage').then((m) => ({ Component: m.InsightsPage })),
+          import('@/features/insights/InsightsPage').then((m) => ({ Component: m.default })),
       },
       {
         path: 'messages',
@@ -133,6 +133,25 @@ export const router = createBrowserRouter([
         path: 'settings',
         lazy: () =>
           import('@/features/settings/SettingsPage').then((m) => ({ Component: m.default })),
+      },
+      {
+        path: 'leads',
+        lazy: () => import('@/features/leads/LeadsPage').then((m) => ({ Component: m.default })),
+      },
+      {
+        path: 'expenses',
+        lazy: () =>
+          import('@/features/expenses/ExpensesPage').then((m) => ({ Component: m.default })),
+      },
+      {
+        path: 'expenses/new',
+        lazy: () =>
+          import('@/features/expenses/AddExpensePage').then((m) => ({ Component: m.default })),
+      },
+      {
+        path: 'trainers',
+        lazy: () =>
+          import('@/features/trainers/TrainersPage').then((m) => ({ Component: m.default })),
       },
       {
         path: 'more',

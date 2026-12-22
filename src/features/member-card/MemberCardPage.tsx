@@ -27,6 +27,7 @@ import { receiptImage, saveReceipt } from '@/features/payments/receipt'
 import { cn } from '@/lib/cn'
 import { formatDate, formatRs, formatTime } from '@/lib/format'
 import { CardError, useMemberCard, type MemberCard } from './api'
+import { CardGrowth } from './CardGrowth'
 
 const CARD_STATUSES: Status[] = ['active', 'expiring', 'expired', 'frozen']
 type Receipt = MemberCard['receipts'][number]
@@ -141,6 +142,8 @@ function CardBody({ card }: { card: MemberCard }) {
       <QrSection code={member.member_code} />
 
       {card.dues > 0 && <DuesSection card={card} />}
+
+      <CardGrowth card={card} />
 
       <Section icon={ReceiptText} title={t('card.receipts')}>
         {card.receipts.length === 0 ? (

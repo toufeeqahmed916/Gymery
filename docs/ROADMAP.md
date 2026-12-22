@@ -155,7 +155,15 @@ HeroCard, StatTile, SegmentedControl, AmountDisplay, TrendChart, CategoryBar, Ri
 - Trainers (names only) + PT packages, sessions, commission; workout/diet plans; measurements.
 - Referral tracking; member card phase 2 (streak, plans, progress, PT left).
 
-**Your steps (expected):** `npm run db:push` + `npm run db:types`; test each screen; commit + push.
+- Pointer (hand) cursor on every clickable element across the app.
+
+**Your steps:**
+
+1. SQL Editor → run `supabase/migrations/20261224001500_growth.sql` (one query), then `notify pgrst, 'reload schema';`. Insights, PT selling, trainer stats, lead reminders and card phase 2 need it.
+2. No Edge Function redeploy: `member-card` passes the new card fields through as they are.
+3. Test: More → Leads (add, trial, convert), Expenses (add with receipt photo), Insights (Month/Quarter/Year + Export), Trainers & PT (trainer, package), member profile (Sell PT → Collect fee, mark session, workout/diet plan, measurements, referrals), then open that member's card link.
+4. WhatsApp tests only to your own numbers (lead follow-up button).
+5. Commit + push.
 
 ## Phase 9 — Vercel deployment
 

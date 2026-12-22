@@ -12,8 +12,6 @@
     "readOnlyHint": "یہ جم ابھی صرف دیکھنے کے لیے ہے، اس لیے کچھ شامل یا تبدیل نہیں ہو سکتا۔",
     "supportBanner": "سپورٹ موڈ · {{gym}} · صرف دیکھنے کے لیے",
     "exitSupport": "بند کریں",
-    "insightsSoon": "رپورٹس جلد آ رہی ہیں",
-    "insightsSoonBody": "آمدنی، ممبرز اور منافع کے چارٹ اگلی اپڈیٹ میں آئیں گے۔",
     "trainers": "ٹرینرز",
     "qrCards": "ممبر QR کارڈ"
   },
@@ -131,7 +129,28 @@
     "renewalRate": "تجدید کی شرح",
     "profit": "منافع",
     "expenses": "اخراجات",
-    "ofTarget": "ہدف کا {{percent}}%"
+    "ofTarget": "ہدف کا {{percent}}%",
+    "export": "ایکسپورٹ",
+    "noCompare": "ابھی موازنہ کے لیے کچھ نہیں",
+    "vsPrevious": "پچھلے عرصے کے مقابلے {{value}}",
+    "previousWas": "پچھلا عرصہ: {{amount}}",
+    "renewals": "تجدیدیں",
+    "churned": "تجدید نہیں کی",
+    "renewedOf": "{{ended}} میں سے {{renewed}} نے تجدید کی",
+    "perMember": "فی ادا کرنے والا ممبر",
+    "ptRevenue": "پی ٹی آمدنی",
+    "loss": "نقصان",
+    "leadsJoined": "شامل ہونے والی لیڈز",
+    "referrals": "ریفرلز",
+    "byMethod": "وصولی بلحاظ طریقہ",
+    "noMoney": "اس عرصے میں ابھی کوئی ادائیگی نہیں",
+    "exportCols": {
+      "item": "آئٹم",
+      "value": "قدر",
+      "period": "عرصہ",
+      "previous": "پچھلا عرصہ",
+      "summary": "خلاصہ"
+    }
   },
   "members": {
     "title": "ممبرز",
@@ -258,7 +277,8 @@
       "healthPlaceholder": "چوٹ، بلڈ پریشر وغیرہ",
       "trainer": "ٹرینر",
       "save": "ممبر محفوظ کریں",
-      "saveWithPayment": "ممبر محفوظ کریں · {{amount}} ادا"
+      "saveWithPayment": "ممبر محفوظ کریں · {{amount}} ادا",
+      "referredBy": "کس نے بھیجا (اختیاری)"
     },
     "freeze": {
       "allowance": "اس پلان میں {{max}} دن فریز کی اجازت ہے · {{used}} استعمال · {{left}} باقی۔",
@@ -275,7 +295,11 @@
       "unfreezeBody": "فریز آج ختم کریں۔ باقی دن آخری تاریخ سے کم ہو جائیں گے۔",
       "returned_one": "فریز ختم · {{count}} دن واپس",
       "returned_other": "فریز ختم · {{count}} دن واپس"
-    }
+    },
+    "referredBy": "کس نے بھیجا",
+    "referred_one": "{{count}} ممبر لائے",
+    "referred_other": "{{count}} ممبرز لائے",
+    "referralReward": "ریفرل انعام: {{reward}}"
   },
   "plans": {
     "monthly": "ماہانہ",
@@ -407,7 +431,26 @@
         "title": "کارڈ نہیں کھل سکا",
         "body": "انٹرنیٹ چیک کر کے دوبارہ کوشش کریں۔"
       }
-    }
+    },
+    "streakTitle": "آپ کا سلسلہ",
+    "days_one": "دن",
+    "days_other": "دن",
+    "streakOn_one": "{{count}} دن کا سلسلہ، جاری رکھیں!",
+    "streakOn_other": "{{count}} دن کا سلسلہ، جاری رکھیں!",
+    "streakStart": "سلسلہ شروع کرنے کے لیے آج چیک اِن کریں",
+    "visitsThisMonth_one": "اس مہینے {{count}} حاضری",
+    "visitsThisMonth_other": "اس مہینے {{count}} حاضریاں",
+    "attendanceLabel_one": "اس مہینے: {{count}} حاضری",
+    "attendanceLabel_other": "اس مہینے: {{count}} حاضریاں",
+    "visited": "حاضر",
+    "ptTitle": "پرسنل ٹریننگ",
+    "ptLeft_one": "{{count}} سیشن باقی",
+    "ptLeft_other": "{{count}} سیشن باقی",
+    "workoutTitle": "ورک آؤٹ پلان",
+    "restDay": "آرام کا دن",
+    "dietTitle": "ڈائٹ پلان",
+    "progressTitle": "پیش رفت",
+    "measuredOn": "پیمائش {{date}}"
   },
   "streak": {
     "label": "ورزش کا سلسلہ",
@@ -1140,6 +1183,217 @@
     "account": {
       "title": "اکاؤنٹ",
       "changePassword": "پاس ورڈ بدلیں"
+    },
+    "referralReward": "ریفرل انعام (اختیاری)",
+    "referralRewardHint": "جب کوئی ممبر دوست لائے تو اس کی پروفائل پر دکھایا جاتا ہے۔",
+    "referralRewardPlaceholder": "مثلاً ہر شامل ہونے والے دوست پر 1 ہفتہ مفت"
+  },
+  "expenses": {
+    "title": "اخراجات",
+    "add": "خرچ شامل کریں",
+    "save": "خرچ محفوظ کریں · {{amount}}",
+    "saved": "خرچ محفوظ ہو گیا · {{amount}}",
+    "category": "خرچ کی قسم",
+    "pickCategory": "خرچ کی قسم منتخب کریں",
+    "categories": {
+      "rent": "کرایہ",
+      "electricity": "بجلی",
+      "salaries": "تنخواہیں",
+      "equipment": "سامان",
+      "maintenance": "مرمت",
+      "marketing": "تشہیر",
+      "other": "دیگر"
+    },
+    "notePlaceholder": "کس چیز کے لیے تھا؟",
+    "receiptFailed": "خرچ محفوظ ہو گیا، لیکن رسید کی تصویر اپلوڈ نہیں ہو سکی",
+    "prevMonth": "پچھلا مہینہ",
+    "nextMonth": "اگلا مہینہ",
+    "collected": "وصولی",
+    "spent": "خرچ",
+    "profit": "منافع",
+    "loss": "نقصان",
+    "byType": "اخراجات بلحاظ قسم",
+    "empty": "اس مہینے کوئی خرچ نہیں",
+    "emptyBody": "اصل منافع دیکھنے کے لیے کرایہ، بل اور تنخواہیں شامل کریں۔",
+    "viewReceipt": "رسید دیکھیں",
+    "delete": "خرچ حذف کریں",
+    "deleteTitle": "یہ خرچ حذف کریں؟",
+    "deleteBody": "یہ آپ کے کل حساب سے نکل جائے گا۔ یہ واپس نہیں ہو سکتا۔"
+  },
+  "leads": {
+    "title": "لیڈز",
+    "add": "لیڈ شامل کریں",
+    "edit": "لیڈ میں تبدیلی",
+    "delete": "لیڈ حذف کریں",
+    "deleteTitle": "{{name}} کو حذف کریں؟",
+    "deleteBody": "لیڈ اور اس کے فالو اپ ہٹا دیے جائیں گے۔",
+    "empty": "{{stage}} میں کوئی لیڈ نہیں",
+    "emptyBody": "واک اِن اور کالز شامل کریں تاکہ کوئی بھول نہ جائے۔",
+    "stages": {
+      "new": "نئی",
+      "contacted": "رابطہ ہوا",
+      "trial": "ٹرائل",
+      "joined": "شامل",
+      "lost": "کھو گئی"
+    },
+    "sources": {
+      "walk_in": "واک اِن",
+      "call": "کال",
+      "instagram": "انسٹاگرام",
+      "facebook": "فیس بک",
+      "referral": "ریفرل",
+      "other": "دیگر"
+    },
+    "followUp": "فالو اپ",
+    "followUpOn": "فالو اپ {{date}}",
+    "trialTill": "ٹرائل {{date}} تک",
+    "startTrial": "ٹرائل شروع کریں",
+    "trialTitle": "{{name}} کے لیے ٹرائل پاس",
+    "trialDays": "ٹرائل کی مدت",
+    "trialStart": "ٹرائل کا آغاز",
+    "trialStarted": "ٹرائل شروع ہو گیا",
+    "days_one": "{{count}} دن",
+    "days_other": "{{count}} دن",
+    "convert": "ممبر بنائیں",
+    "convertingFrom": "لیڈ سے ممبر: {{name}}",
+    "linkFailed": "ممبر شامل ہو گیا، لیکن لیڈ/ریفرل کا ربط محفوظ نہیں ہو سکا",
+    "followUpMessage": "السلام علیکم {member_name}، {gym_name} آنے کا شکریہ! شامل ہونے کے بارے میں کوئی سوال ہو تو بتائیں۔ آپ کا انتظار رہے گا۔",
+    "trialMessage": "السلام علیکم {member_name}، {gym_name} میں آپ کا ٹرائل {end_date} کو ختم ہو رہا ہے۔ آج ہی شامل ہوں اور ٹریننگ جاری رکھیں!",
+    "form": {
+      "name": "نام",
+      "phone": "فون",
+      "source": "ذریعہ",
+      "followUp": "اگلا فالو اپ",
+      "interest": "دلچسپی",
+      "interestPlaceholder": "مثلاً وزن کم کرنا، ماہانہ پلان",
+      "budget": "بجٹ",
+      "notes": "نوٹس",
+      "stage": "مرحلہ"
     }
+  },
+  "measure": {
+    "title": "پیمائشیں",
+    "add": "شامل کریں",
+    "addTitle": "پیمائشیں · {{name}}",
+    "none": "ابھی کوئی پیمائش نہیں۔",
+    "delete": "پیمائش حذف کریں",
+    "deleteTitle": "یہ پیمائش حذف کریں؟",
+    "deleteBody": "یہ واپس نہیں ہو سکتا۔",
+    "needOne": "کم از کم ایک پیمائش درج کریں",
+    "kg": "{{value}} کلو",
+    "weightChart": "وقت کے ساتھ وزن",
+    "fields": {
+      "weight_kg": "وزن",
+      "body_fat": "چربی",
+      "chest": "سینہ",
+      "waist": "کمر",
+      "arms": "بازو"
+    },
+    "short": {
+      "weight_kg": "وزن",
+      "body_fat": "چربی",
+      "chest": "سینہ",
+      "waist": "کمر",
+      "arms": "بازو"
+    },
+    "units": {
+      "weight_kg": "کلو",
+      "body_fat": "%",
+      "chest": "انچ",
+      "waist": "انچ",
+      "arms": "انچ"
+    }
+  },
+  "plansTab": {
+    "title": "ورک آؤٹ اور ڈائٹ",
+    "workout": "ورک آؤٹ پلان",
+    "diet": "ڈائٹ پلان",
+    "none": "مقرر نہیں",
+    "add": "شامل کریں",
+    "days_one": "{{count}} دن",
+    "days_other": "{{count}} دن",
+    "kcal": "{{value}} کیلوریز",
+    "protein": "{{value}} گرام پروٹین",
+    "cardHint": "ممبر کارڈ لنک پر دکھایا جاتا ہے۔",
+    "name": "پلان کا نام",
+    "workoutPlaceholder": "مثلاً بیگنر 3 دن",
+    "dietPlaceholder": "مثلاً فیٹ لاس 1800 کیلوریز",
+    "dayN": "دن {{n}}",
+    "dayTitle": "دن {{n}} کا عنوان",
+    "addDay": "دن شامل کریں",
+    "exercises": "ورزشیں (ہر سطر میں ایک)",
+    "exercisesPlaceholder": "بینچ پریس 3×10\nانکلائن ڈمبل 3×12",
+    "removeBlock": "ہٹائیں",
+    "remove": "پلان ہٹائیں",
+    "breakfast": "ناشتہ",
+    "lunch": "دوپہر کا کھانا",
+    "dinner": "رات کا کھانا",
+    "mealTitle": "کھانا",
+    "foods": "غذائیں (ہر سطر میں ایک)",
+    "foodsPlaceholder": "4 انڈوں کی سفیدی\n2 روٹی\n1 کپ دال",
+    "addMeal": "کھانا شامل کریں",
+    "macros": {
+      "calories": "کیلوریز",
+      "protein": "پروٹین گرام",
+      "carbs": "کاربز گرام",
+      "fat": "چکنائی گرام"
+    }
+  },
+  "pt": {
+    "title": "پرسنل ٹریننگ",
+    "sell": "پی ٹی فروخت",
+    "none": "ابھی کوئی پی ٹی پیکج نہیں۔",
+    "left": "باقی",
+    "validTill": "{{date}} تک",
+    "markSession": "سیشن لگائیں",
+    "marked_one": "سیشن لگ گیا · {{count}} باقی",
+    "marked_other": "سیشن لگ گیا · {{count}} باقی",
+    "sellTitle": "پی ٹی فروخت · {{name}}",
+    "noPackages": "ابھی کوئی پی ٹی پیکج نہیں۔ پہلے ایک بنائیں۔",
+    "package": "پیکج",
+    "duesHint": "قیمت ممبر کے بقایا میں شامل ہو جائے گی۔ ابھی یا بعد میں وصول کریں۔",
+    "sellAndCollect": "فروخت کریں اور {{amount}} وصول کریں",
+    "sellOnly": "فروخت کریں، بعد میں وصول",
+    "sold": "{{name}} فروخت ہو گیا"
+  },
+  "trainers": {
+    "title": "ٹرینرز اور پی ٹی",
+    "add": "ٹرینر شامل کریں",
+    "edit": "ٹرینر میں تبدیلی",
+    "addPackage": "پی ٹی پیکج شامل کریں",
+    "editPackage": "پی ٹی پیکج میں تبدیلی",
+    "tabs": {
+      "trainers": "ٹرینرز",
+      "packages": "پی ٹی پیکجز"
+    },
+    "empty": "ابھی کوئی ٹرینر نہیں",
+    "emptyBody": "ممبرز تفویض کرنے اور پی ٹی بیچنے کے لیے ٹرینرز کے نام شامل کریں۔ ٹرینرز کا لاگ اِن نہیں ہوتا۔",
+    "statsFor": "{{month}}",
+    "commission": "{{pct}}% کمیشن",
+    "salaryShort": "تنخواہ {{amount}}",
+    "call": "{{name}} کو کال کریں",
+    "stats": {
+      "members": "ممبرز",
+      "sessions": "سیشنز",
+      "ptRevenue": "پی ٹی فروخت",
+      "commissionDue": "کمیشن"
+    },
+    "pctInvalid": "0 سے 100 درج کریں",
+    "form": {
+      "name": "ٹرینر کا نام",
+      "phone": "فون (اختیاری)",
+      "salary": "ماہانہ تنخواہ",
+      "commission": "پی ٹی کمیشن %",
+      "hint": "ٹرینرز صرف نام ہیں۔ وہ کبھی سائن اِن نہیں کرتے۔",
+      "active": "فعال",
+      "packageName": "پیکج کا نام",
+      "packagePlaceholder": "مثلاً 12 سیشنز",
+      "sessions": "سیشنز",
+      "price": "قیمت",
+      "validity": "مدت (دن)"
+    },
+    "noPackages": "ابھی کوئی پی ٹی پیکج نہیں",
+    "noPackagesBody": "30 دن میں 12 سیشنز جیسے پیکج بنائیں، پھر ممبر کی پروفائل سے بیچیں۔",
+    "packageLine": "{{sessions}} سیشنز · {{days}} دن"
   }
 }

@@ -181,6 +181,7 @@ export default function HomePage() {
             label={t('home.newLeads')}
             value={count(d.new_leads)}
             highlight
+            onClick={go('/app/leads?stage=new')}
           />
         )}
         {!!d?.trials_ending && (
@@ -189,6 +190,7 @@ export default function HomePage() {
             label={t('home.trialsEnding')}
             value={count(d.trials_ending)}
             highlight
+            onClick={go('/app/leads?stage=trial')}
           />
         )}
       </Card>

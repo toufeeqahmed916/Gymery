@@ -25,7 +25,8 @@ import { SegmentedControl } from '@/components/shared/SegmentedControl'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { useOwnerGym } from '@/features/app/owner'
-import { useMembers, usePhotoUrls, type MemberListRow } from '@/features/members/api'
+import { useLeads } from '@/features/leads/api'
+import { useMembers, usePhotoUrls } from '@/features/members/api'
 import { cardLink } from '@/features/members/lib'
 import { cn } from '@/lib/cn'
 import { errorMessage } from '@/lib/errors'
@@ -62,11 +63,13 @@ export default function MessagesPage() {
   const { gym, readOnly } = useOwnerGym()
   const queue = useMessageQueue(gym.id, !readOnly)
   const members = useMembers(gym.id)
+  const leads = useLeads(gym.id)
   const setStatus = useSetMessageStatus(gym.id)
   const [tab, setTab] = useState<Tab>('todo')
   const today = todayPK()
 
   const byId = useMemo(() => new Map((members.data ?? []).map((m) => [m.id, m])), [members.data])
+  const leadById = useMemo(() => new Map((leads.data ?? []).map((l) => [l.id, l])), [leads.data])
   const items = queue.data ?? []
   const sum = summarize(items, today)
   const shown = items.filter((i) =>
@@ -85,10 +88,40 @@ export default function MessagesPage() {
   const change = (id: string, status: QueueItem['status']) =>
     setStatus.mutate({ id, status }, { onError: (err) => toast.error(errorMessage(err)) })
 
-  const send = (item: QueueItem, m: MemberListRow) => {
-    if (!m.phone) return
-    const text = item.text.replaceAll('{card_link}', cardLink(m.card_token ?? ''))
-    openWhatsApp(m.phone, text)
+  /** Who a queue item is for: a member, or a lead (follow-ups, trials). */
+  const contactOf = (item: QueueItem): Contact | undefined => {
+    if (item.member_id) {
+      const m = byId.get(item.member_id)
+      return m
+        ? {
+            name: m.full_name,
+            phone: m.phone,
+            subline: m.plan_name ?? '',
+            photoPath: m.photo_url,
+            cardToken: m.card_token,
+            to: `/app/members/${m.id}`,
+          }
+        : undefined
+    }
+    const l = item.lead_id ? leadById.get(item.lead_id) : undefined
+    return l
+      ? {
+          name: l.name,
+          phone: l.phone,
+          subline: t(`leads.stages.${l.stage}`),
+          photoPath: null,
+          cardToken: null,
+          to: `/app/leads?stage=${l.stage}`,
+        }
+      : undefined
+  }
+
+  const send = (item: QueueItem, c: Contact) => {
+    if (!c.phone) return
+    const text = c.cardToken
+      ? item.text.replaceAll('{card_link}', cardLink(c.cardToken))
+      : item.text
+    openWhatsApp(c.phone, text)
     change(item.id, 'sent')
   }
 
@@ -173,19 +206,19 @@ export default function MessagesPage() {
               </h2>
               <Card className="flex flex-col divide-y divide-border px-4 py-1">
                 {list.map((item) => {
-                  const m = item.member_id ? byId.get(item.member_id) : undefined
+                  const c = contactOf(item)
                   return (
                     <MessageRow
                       key={item.id}
                       item={item}
-                      member={m}
-                      photo={m?.photo_url ? photos.data?.[m.photo_url] : null}
+                      contact={c}
+                      photo={c?.photoPath ? photos.data?.[c.photoPath] : null}
                       today={today}
                       readOnly={readOnly}
-                      onSend={() => m && send(item, m)}
+                      onSend={() => c && send(item, c)}
                       onSkip={() => change(item.id, 'skipped')}
                       onUndo={() => change(item.id, 'pending')}
-                      onOpen={() => m && void navigate(`/app/members/${m.id}`)}
+                      onOpen={() => c && void navigate(c.to)}
                     />
                   )
                 })}
@@ -198,9 +231,18 @@ export default function MessagesPage() {
   )
 }
 
+type Contact = {
+  name: string
+  phone: string | null
+  subline: string
+  photoPath: string | null
+  cardToken: string | null
+  to: string
+}
+
 function MessageRow({
   item,
-  member,
+  contact,
   photo,
   today,
   readOnly,
@@ -210,7 +252,7 @@ function MessageRow({
   onOpen,
 }: {
   item: QueueItem
-  member: MemberListRow | undefined
+  contact: Contact | undefined
   photo: string | null | undefined
   today: string
   readOnly: boolean
@@ -221,7 +263,7 @@ function MessageRow({
 }) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
-  const name = member?.full_name ?? t('attendance.removedMember')
+  const name = contact?.name ?? t('attendance.removedMember')
   const preview = item.text.replaceAll('{card_link}', '…')
 
   return (
@@ -237,7 +279,7 @@ function MessageRow({
           <p className="truncate text-caption text-ink-3">
             {item.due_date !== today
               ? t('messages.from', { date: formatDate(item.due_date, 'd MMM') })
-              : (member?.plan_name ?? '')}
+              : (contact?.subline ?? '')}
           </p>
         </div>
         {item.status === 'sent' && (
@@ -272,9 +314,9 @@ function MessageRow({
 
       {!readOnly && item.status === 'pending' && (
         <div className="grid grid-cols-[1fr_auto] gap-2">
-          <Button variant="whatsapp" size="md" disabled={!member?.phone} onClick={onSend}>
+          <Button variant="whatsapp" size="md" disabled={!contact?.phone} onClick={onSend}>
             <MessageCircle size={17} aria-hidden="true" />
-            {member?.phone ? t('messages.send') : t('messages.noPhone')}
+            {contact?.phone ? t('messages.send') : t('messages.noPhone')}
           </Button>
           <Button variant="secondary" size="md" onClick={onSkip}>
             {t('messages.skip')}

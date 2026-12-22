@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { env } from '@/lib/env'
-import type { PaymentMethod } from '@/types/database'
+import type { Json, PaymentMethod } from '@/types/database'
 
 /** Safe fields returned by get_member_card(token) through the member-card function (§7.4). */
 export type MemberCard = {
@@ -40,6 +40,31 @@ export type MemberCard = {
     paid_at: string
     description: string | null
     valid_till: string | null
+  }[]
+  // Phase 2 (migration 20261224001500): optional so an older RPC still renders.
+  today?: string
+  attendance?: string[]
+  workout?: { name: string; days: Json } | null
+  diet?: {
+    name: string
+    calories: number | null
+    protein: number | null
+    carbs: number | null
+    fat: number | null
+    meals: Json
+  } | null
+  progress?: {
+    measured_on: string
+    weight_kg: number | null
+    body_fat: number | null
+    waist: number | null
+  }[]
+  pt?: {
+    name: string
+    trainer: string | null
+    sessions_total: number
+    sessions_used: number
+    end_date: string | null
   }[]
 }
 

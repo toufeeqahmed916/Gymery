@@ -20,6 +20,8 @@ export type GymSettings = {
   block_expired_checkin: boolean
   digit_grouping: 'lakh' | 'international'
   payment_accounts: string
+  /** Shown on the profile of members who referred someone (Phase 8). */
+  referral_reward: string
   language: 'en' | 'ur'
 }
 
@@ -87,6 +89,92 @@ export type LeadSource = 'walk_in' | 'call' | 'instagram' | 'facebook' | 'referr
 export type PlanTag = 'popular' | 'best_value'
 
 type GymOwned = Timestamps & { id: string; gym_id: string; created_by: string | null }
+
+export type LeadStage = 'new' | 'contacted' | 'trial' | 'joined' | 'lost'
+export type ExpenseCategory =
+  'rent' | 'electricity' | 'salaries' | 'equipment' | 'maintenance' | 'marketing' | 'other'
+
+export type LeadRow = GymOwned & {
+  name: string
+  phone: string | null
+  source: LeadSource
+  interest: string | null
+  budget: number | null
+  stage: LeadStage
+  next_follow_up: string | null
+  trial_start: string | null
+  trial_end: string | null
+  converted_member_id: string | null
+  notes: string | null
+}
+
+export type ExpenseRow = GymOwned & {
+  category: ExpenseCategory
+  amount: number
+  spent_on: string
+  note: string | null
+  receipt_url: string | null
+}
+
+export type PtPackageRow = GymOwned & {
+  name: string
+  sessions: number
+  price: number
+  validity_days: number
+  active: boolean
+}
+
+export type PtSaleRow = GymOwned & {
+  member_id: string
+  package_id: string | null
+  trainer_id: string | null
+  invoice_id: string | null
+  sessions_total: number
+  sessions_used: number
+  price: number
+  start_date: string
+  end_date: string | null
+}
+
+export type PtSessionRow = GymOwned & {
+  pt_sale_id: string
+  trainer_id: string | null
+  session_at: string
+  note: string | null
+}
+
+/** One day / meal of a plan: a title and one line per exercise or food. */
+export type PlanBlock = { title: string; items: string[] }
+
+export type WorkoutPlanRow = GymOwned & {
+  member_id: string | null
+  name: string
+  days: Json
+  active: boolean
+}
+
+export type DietPlanRow = GymOwned & {
+  member_id: string | null
+  name: string
+  calories: number | null
+  protein: number | null
+  carbs: number | null
+  fat: number | null
+  meals: Json
+  active: boolean
+}
+
+export type MeasurementRow = GymOwned & {
+  member_id: string
+  measured_on: string
+  weight_kg: number | null
+  body_fat: number | null
+  chest: number | null
+  waist: number | null
+  arms: number | null
+  photo_url: string | null
+  note: string | null
+}
 
 type TrainerRow = GymOwned & {
   name: string
@@ -339,6 +427,47 @@ export type Database = {
         | 'source'
         | 'active'
       >
+      leads: GymTable<
+        LeadRow,
+        'gym_id' | 'name',
+        | 'name'
+        | 'phone'
+        | 'source'
+        | 'interest'
+        | 'budget'
+        | 'stage'
+        | 'next_follow_up'
+        | 'trial_start'
+        | 'trial_end'
+        | 'notes'
+      >
+      expenses: GymTable<
+        ExpenseRow,
+        'gym_id' | 'category' | 'amount',
+        'category' | 'amount' | 'spent_on' | 'note' | 'receipt_url'
+      >
+      pt_packages: GymTable<
+        PtPackageRow,
+        'gym_id' | 'name' | 'sessions' | 'price' | 'validity_days',
+        'name' | 'sessions' | 'price' | 'validity_days' | 'active'
+      >
+      pt_sales: GymTable<PtSaleRow, never>
+      pt_sessions: GymTable<PtSessionRow, 'gym_id' | 'pt_sale_id', 'note'>
+      workout_plans: GymTable<
+        WorkoutPlanRow,
+        'gym_id' | 'name',
+        'name' | 'days' | 'active' | 'member_id'
+      >
+      diet_plans: GymTable<
+        DietPlanRow,
+        'gym_id' | 'name',
+        'name' | 'calories' | 'protein' | 'carbs' | 'fat' | 'meals' | 'active' | 'member_id'
+      >
+      measurements: GymTable<
+        MeasurementRow,
+        'gym_id' | 'member_id',
+        'measured_on' | 'weight_kg' | 'body_fat' | 'chest' | 'waist' | 'arms' | 'note'
+      >
       memberships: GymTable<MembershipRow, never>
       freezes: GymTable<FreezeRow, never>
       invoices: GymTable<InvoiceRow, never>
@@ -417,6 +546,35 @@ export type Database = {
       rpc_unfreeze: { Args: { p_freeze_id: string }; Returns: Json }
       rpc_regenerate_card_token: { Args: { p_member_id: string }; Returns: string }
       rpc_generate_messages: { Args: never; Returns: number }
+      rpc_link_new_member: {
+        Args: { p_member_id: string; p_referred_by?: string | null; p_lead_id?: string | null }
+        Returns: undefined
+      }
+      rpc_sell_pt: {
+        Args: {
+          p_id: string
+          p_member_id: string
+          p_package_id: string
+          p_trainer_id?: string | null
+          p_price?: number | null
+          p_start_date?: string | null
+        }
+        Returns: Json
+      }
+      insights: {
+        Args: {
+          p_from: string
+          p_to: string
+          p_gym_id?: string | null
+          p_prev_from?: string | null
+          p_prev_to?: string | null
+        }
+        Returns: Json
+      }
+      trainer_stats: {
+        Args: { p_from: string; p_to: string; p_gym_id?: string | null }
+        Returns: Json
+      }
       dashboard_trend: { Args: { p_gym_id?: string | null }; Returns: Json }
       v_today_dashboard: { Args: { p_gym_id?: string | null }; Returns: Json }
       rpc_collect_payment: {
@@ -501,3 +659,9 @@ export type Tables<T extends keyof Database['public']['Tables']> =
 
 export type Views<T extends keyof Database['public']['Views']> =
   Database['public']['Views'][T]['Row']
+
+export type TablesInsert<T extends keyof Database['public']['Tables']> =
+  Database['public']['Tables'][T]['Insert']
+
+export type TablesUpdate<T extends keyof Database['public']['Tables']> =
+  Database['public']['Tables'][T]['Update']

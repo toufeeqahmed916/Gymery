@@ -359,6 +359,7 @@ function RemindersCard() {
   const { gym, settings, readOnly } = useOwnerGym()
   const update = useUpdateGym(gym.id)
   const [accounts, setAccounts] = useState(settings.payment_accounts)
+  const [reward, setReward] = useState(settings.referral_reward)
   const [expiring, setExpiring] = useState(String(settings.expiring_days))
   const [inactive, setInactive] = useState(String(settings.inactive_days))
   const [reminders, setReminders] = useState(settings.reminder_days.join(', '))
@@ -384,6 +385,7 @@ function RemindersCard() {
     const next: GymSettings = {
       ...settings,
       payment_accounts: accounts.trim(),
+      referral_reward: reward.trim(),
       expiring_days: days(expiring) ?? 7,
       inactive_days: days(inactive) ?? 7,
       reminder_days: [...new Set(list as number[])].sort((a, b) => b - a),
@@ -437,6 +439,14 @@ function RemindersCard() {
         error={errors.reminders}
         value={reminders}
         onChange={(e) => setReminders(e.target.value)}
+      />
+      <Field
+        label={t('settings.referralReward')}
+        hint={t('settings.referralRewardHint')}
+        placeholder={t('settings.referralRewardPlaceholder')}
+        maxLength={120}
+        value={reward}
+        onChange={(e) => setReward(e.target.value)}
       />
       <div className="flex flex-col gap-1.5">
         <span className="text-caption text-ink-2">{t('settings.reminders.language')}</span>

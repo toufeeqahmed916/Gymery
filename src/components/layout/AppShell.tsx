@@ -62,13 +62,12 @@ export default function AppShell() {
 
   const go = (key: NavKey) => navigate(PATHS[key])
 
-  // Items for later phases are shown so the owner knows they are coming.
   const addActions: { key: string; label: string; icon: LucideIcon; to?: string }[] = [
     { key: 'member', label: t('actions.addMember'), icon: UserPlus, to: '/app/members/new' },
     { key: 'fee', label: t('actions.collectFee'), icon: Wallet, to: '/app/fee' },
     { key: 'checkin', label: t('app.checkInMode'), icon: ScanLine, to: '/app/checkin' },
-    { key: 'lead', label: t('app.addLead'), icon: UserRoundSearch },
-    { key: 'expense', label: t('app.addExpense'), icon: ReceiptText },
+    { key: 'lead', label: t('app.addLead'), icon: UserRoundSearch, to: '/app/leads?add=1' },
+    { key: 'expense', label: t('app.addExpense'), icon: ReceiptText, to: '/app/expenses/new' },
   ]
 
   return (

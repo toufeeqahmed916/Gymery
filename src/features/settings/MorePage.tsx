@@ -1,12 +1,13 @@
 import {
   CalendarCheck,
-  ChartPie,
   ChevronRight,
   LogOut,
   QrCode,
+  ReceiptText,
   Settings,
   Tags,
   UserRoundCog,
+  UserRoundSearch,
   Wallet,
   type LucideIcon,
 } from 'lucide-react'
@@ -18,9 +19,8 @@ import { ThemeToggle } from '@/components/shared/ThemeToggle'
 import { Card } from '@/components/ui/card'
 import { useOwnerGym } from '@/features/app/owner'
 import { signOut } from '@/features/auth/session'
-import { EmptyState } from '@/components/shared/Misc'
 
-/** "More" tab: plans and (later) settings, trainers, QR cards; language, theme, sign out. */
+/** "More" tab: every other screen; language, theme, sign out. */
 export default function MorePage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
@@ -28,9 +28,11 @@ export default function MorePage() {
 
   const items: { key: string; label: string; icon: LucideIcon; to?: string }[] = [
     { key: 'payments', label: t('payments.title'), icon: Wallet, to: '/app/payments' },
+    { key: 'leads', label: t('leads.title'), icon: UserRoundSearch, to: '/app/leads' },
+    { key: 'expenses', label: t('expenses.title'), icon: ReceiptText, to: '/app/expenses' },
     { key: 'attendance', label: t('attendance.title'), icon: CalendarCheck, to: '/app/attendance' },
     { key: 'plans', label: t('plans.title'), icon: Tags, to: '/app/plans' },
-    { key: 'trainers', label: t('app.trainers'), icon: UserRoundCog },
+    { key: 'trainers', label: t('app.trainers'), icon: UserRoundCog, to: '/app/trainers' },
     { key: 'qr', label: t('app.qrCards'), icon: QrCode, to: '/app/qr-cards' },
     { key: 'settings', label: t('nav.settings'), icon: Settings, to: '/app/settings' },
   ]
@@ -82,22 +84,6 @@ export default function MorePage() {
         </button>
       )}
       <p className="text-center text-caption text-ink-3">{t('app.poweredBy')}</p>
-    </>
-  )
-}
-
-export function InsightsPage() {
-  const { t } = useTranslation()
-  return (
-    <>
-      <PageHeader title={t('nav.insights')} />
-      <Card>
-        <EmptyState
-          icon={ChartPie}
-          title={t('app.insightsSoon')}
-          body={t('app.insightsSoonBody')}
-        />
-      </Card>
     </>
   )
 }

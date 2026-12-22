@@ -1006,6 +1006,214 @@ async function main() {
       JSON.stringify(card.c.receipts),
     )
   })
+  console.log('Growth: leads, PT, insights, member card phase 2 (Phase 8)')
+  await test('leads: follow-up + trial ending queued once, converting skips the rest', async () => {
+    const lead = await as('authenticated', ownerB, () =>
+      one<{ id: string }>(
+        `insert into public.leads (gym_id, name, phone, next_follow_up)
+         values ($1, 'Usman Lead', '+923335556666', public.today_pk()) returning id`,
+        [gymB],
+      ),
+    )
+    const trial = await as('authenticated', ownerB, () =>
+      one<{ id: string }>(
+        `insert into public.leads (gym_id, name, phone, stage, trial_start, trial_end)
+         values ($1, 'Sara Trial', '+923337778888', 'trial', public.today_pk() - 2, public.today_pk())
+         returning id`,
+        [gymB],
+      ),
+    )
+    await as('authenticated', ownerB, () => db.query(`select public.rpc_generate_messages()`))
+    await as('authenticated', ownerB, () => db.query(`select public.rpc_generate_messages()`))
+    const q = await as('authenticated', ownerB, () =>
+      rows<{ lead_id: string; reason: string; text: string }>(
+        `select lead_id, reason, text from public.message_queue where lead_id is not null`,
+      ),
+    )
+    assert.equal(q.length, 2, JSON.stringify(q))
+    assert.match(q.find((x) => x.lead_id === lead.id)?.text ?? '', /Usman Lead.*Powerhouse/)
+    assert.equal(q.find((x) => x.lead_id === trial.id)?.reason, 'trial_ending')
+    // convert the lead: member added, linked, pending follow-up skipped
+    const m = await as('authenticated', ownerB, () =>
+      one<{ id: string }>(
+        `insert into public.members (gym_id, full_name, phone) values ($1, 'Usman Lead', '+923335556666')
+         returning id`,
+        [gymB],
+      ),
+    )
+    const referrer = await one<{ id: string }>(
+      `select id from public.members where gym_id = $1 and full_name = 'Hamza Ali'`,
+      [gymB],
+    )
+    await as('authenticated', ownerB, () =>
+      db.query(`select public.rpc_link_new_member($1, $2, $3)`, [m.id, referrer.id, lead.id]),
+    )
+    const after = await one<{ stage: string; conv: string; ref: string; st: string }>(
+      `select l.stage, l.converted_member_id conv, m.referred_by ref,
+              (select status from public.message_queue where lead_id = l.id) st
+         from public.leads l join public.members m on m.id = l.converted_member_id
+        where l.id = $1`,
+      [lead.id],
+    )
+    assert.deepEqual(after, { stage: 'joined', conv: m.id, ref: referrer.id, st: 'skipped' })
+    // cross-gym referrer is refused
+    await as('authenticated', ownerA, () =>
+      fails(`select public.rpc_link_new_member($1, $2)`, [memberA, referrer.id], /not_found/),
+    )
+  })
+  await test('PT: sale makes a pt invoice, sessions count up, cannot pass the package', async () => {
+    const trainer = await as('authenticated', ownerA, () =>
+      one<{ id: string }>(
+        `insert into public.trainers (gym_id, name, commission_pct) values ($1, 'Coach Asad', 20) returning id`,
+        [gymA],
+      ),
+    )
+    const pkg = await as('authenticated', ownerA, () =>
+      one<{ id: string }>(
+        `insert into public.pt_packages (gym_id, name, sessions, price, validity_days)
+         values ($1, 'PT 2', 2, 5000, 30) returning id`,
+        [gymA],
+      ),
+    )
+    const saleId = '00000000-0000-4000-8000-0000000000a1'
+    const sale = await as('authenticated', ownerA, () =>
+      one<{ r: { invoice_id: string; replayed: boolean } }>(
+        `select public.rpc_sell_pt($1, $2, $3, $4) r`,
+        [saleId, memberA, pkg.id, trainer.id],
+      ),
+    )
+    const replay = await as('authenticated', ownerA, () =>
+      one<{ r: { replayed: boolean } }>(`select public.rpc_sell_pt($1, $2, $3, $4) r`, [
+        saleId,
+        memberA,
+        pkg.id,
+        trainer.id,
+      ]),
+    )
+    assert.equal(replay.r.replayed, true)
+    const inv = await one<{ type: string; balance: string }>(
+      `select type, balance from public.invoices where id = $1`,
+      [sale.r.invoice_id],
+    )
+    assert.deepEqual({ ...inv, balance: Number(inv.balance) }, { type: 'pt', balance: 5000 })
+    await as('authenticated', ownerA, () =>
+      db.query(`select public.rpc_collect_payment($1, $2, 5000, 'cash', $3)`, [
+        '00000000-0000-4000-8000-0000000000a2',
+        memberA,
+        sale.r.invoice_id,
+      ]),
+    )
+    for (let i = 0; i < 2; i++) {
+      await as('authenticated', ownerA, () =>
+        db.query(`insert into public.pt_sessions (gym_id, pt_sale_id) values ($1, $2)`, [
+          gymA,
+          saleId,
+        ]),
+      )
+    }
+    await as('authenticated', ownerA, () =>
+      fails(
+        `insert into public.pt_sessions (gym_id, pt_sale_id) values ($1, $2)`,
+        [gymA, saleId],
+        /check/,
+      ),
+    )
+    const s = await one<{ used: number; trainer_id: string }>(
+      `select s.sessions_used used, (select trainer_id from public.pt_sessions where pt_sale_id = s.id limit 1)
+         from public.pt_sales s where s.id = $1`,
+      [saleId],
+    )
+    assert.equal(s.used, 2)
+    assert.equal(s.trainer_id, trainer.id)
+    const stats = await as('authenticated', ownerA, () =>
+      one<{ s: Record<string, { pt_revenue: number; commission: number; sessions: number }> }>(
+        `select public.trainer_stats(public.today_pk() - 30, public.today_pk()) s`,
+      ),
+    )
+    assert.equal(Number(stats.s[trainer.id].pt_revenue), 5000)
+    assert.equal(Number(stats.s[trainer.id].commission), 1000)
+    assert.equal(Number(stats.s[trainer.id].sessions), 2)
+  })
+  await test('insights: collected, expenses, profit, PT revenue; other gyms get null', async () => {
+    await as('authenticated', ownerA, () =>
+      db.query(
+        `insert into public.expenses (gym_id, category, amount) values ($1, 'electricity', 2000)`,
+        [gymA],
+      ),
+    )
+    const r = await as('authenticated', ownerA, () =>
+      one<{ i: Record<string, unknown> }>(
+        `select public.insights(date_trunc('month', public.today_pk())::date, public.today_pk()) i`,
+      ),
+    )
+    const i = r.i as {
+      collected: number
+      expenses: number
+      profit: number
+      pt_revenue: number
+      by_plan: { name: string; kind: string }[]
+      status: Record<string, number>
+    }
+    assert.ok(Number(i.collected) >= 5000)
+    assert.equal(Number(i.expenses), 2000)
+    assert.equal(Number(i.profit), Number(i.collected) - 2000)
+    assert.equal(Number(i.pt_revenue), 5000)
+    assert.ok(
+      i.by_plan.some((p) => p.name === 'pt' && p.kind === 'type'),
+      JSON.stringify(i.by_plan),
+    )
+    assert.ok('active' in i.status)
+    const other = await as('authenticated', ownerB, () =>
+      one<{ i: unknown }>(
+        `select public.insights(public.today_pk() - 7, public.today_pk(), $1) i`,
+        [gymA],
+      ),
+    )
+    assert.equal(other.i, null)
+    await as('anon', null, () =>
+      fails(`select public.insights(public.today_pk(), public.today_pk())`, [], /permission/),
+    )
+  })
+  await test('member card phase 2: plans, progress, PT left, attendance', async () => {
+    await as('authenticated', ownerA, async () => {
+      await db.query(
+        `insert into public.workout_plans (gym_id, member_id, name, days)
+         values ($1, $2, 'Beginner', '[{"title":"Day 1","items":["Squat 3x10"]}]')`,
+        [gymA, memberA],
+      )
+      await db.query(
+        `insert into public.diet_plans (gym_id, member_id, name, calories, protein)
+         values ($1, $2, 'Lean', 2200, 140)`,
+        [gymA, memberA],
+      )
+      await db.query(
+        `insert into public.measurements (gym_id, member_id, weight_kg) values ($1, $2, 78.5)`,
+        [gymA, memberA],
+      )
+      await db.query(
+        `insert into public.pt_sales (gym_id, member_id, sessions_total, price) values ($1, $2, 8, 0)`,
+        [gymA, memberA],
+      )
+    })
+    const card = await as('service_role', null, () =>
+      one<{ c: Record<string, unknown> }>(`select public.get_member_card($1) c`, [tokenA]),
+    )
+    const c = card.c as {
+      workout: { name: string }
+      diet: { calories: number }
+      progress: { weight_kg: number }[]
+      pt: { sessions_total: number }[]
+      attendance: string[]
+      member: { phone?: string }
+    }
+    assert.equal(c.workout.name, 'Beginner')
+    assert.equal(c.diet.calories, 2200)
+    assert.equal(Number(c.progress.at(-1)?.weight_kg), 78.5)
+    assert.ok(c.pt.some((p) => p.sessions_total === 8))
+    assert.ok(Array.isArray(c.attendance))
+    assert.equal(c.member.phone, undefined)
+  })
+
   await test('all-gyms job runs', async () => {
     await db.query(`select public.generate_all_message_queues()`)
   })

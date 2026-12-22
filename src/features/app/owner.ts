@@ -16,6 +16,7 @@ export const DEFAULT_SETTINGS: GymSettings = {
   block_expired_checkin: true,
   digit_grouping: 'lakh',
   payment_accounts: '',
+  referral_reward: '',
   language: 'en',
 }
 

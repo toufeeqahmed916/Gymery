@@ -1,23 +1,25 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ChevronDown, UserPlus } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useForm, useWatch, type UseFormReturn } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import { useNavigate } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { TileGrid } from '@/components/shared/TileGrid'
 import { Button } from '@/components/ui/button'
 import { Card, SectionHeader } from '@/components/ui/card'
-import { Field } from '@/components/ui/input'
-import { toRupees } from '@/features/app/fields'
+import { Field, SelectField } from '@/components/ui/input'
+import { toLocalPhone, toRupees } from '@/features/app/fields'
 import { METHOD_ICONS } from '@/features/app/methods'
 import { useOwnerGym } from '@/features/app/owner'
 import { FormError } from '@/features/auth/AuthShell'
+import { fetchLead, leadKeys, linkNewMember } from '@/features/leads/api'
 import { usePlans } from '@/features/plans/api'
 import { errorMessage } from '@/lib/errors'
 import { formatRs, todayPK } from '@/lib/format'
-import { useAddMember, useTrainers, type AddMemberResult } from './api'
+import { useAddMember, useMembers, useTrainers, type AddMemberResult } from './api'
 import { MemberBasics, MemberMoreDetails, PhotoPicker, PlanPicker } from './components'
 import {
   METHODS,
@@ -38,6 +40,17 @@ export default function AddMemberPage() {
   const trainers = useTrainers(gym.id)
   const addMember = useAddMember(gym.id)
   const phoneDup = usePhoneDuplicate(gym.id)
+  const members = useMembers(gym.id)
+  // "Convert to member" from Leads opens this page with ?lead=<id>
+  const [params] = useSearchParams()
+  const leadId = params.get('lead')
+  const lead = useQuery({
+    queryKey: [...leadKeys.all(gym.id), leadId],
+    enabled: !!leadId,
+    queryFn: () => fetchLead(leadId as string),
+  })
+  const [referredBy, setReferredBy] = useState('')
+  const qc = useQueryClient()
   // one id per form: a double tap or retry never adds the member twice
   const [memberId, setMemberId] = useState(() => crypto.randomUUID())
   const [photo, setPhoto] = useState<File | null>(null)
@@ -72,6 +85,14 @@ export default function AddMemberPage() {
     const m = form.formState.errors[n]?.message
     return m ? t(m as never) : undefined
   }
+
+  // prefill once from the lead (name, phone)
+  const leadData = lead.data
+  useEffect(() => {
+    if (!leadData) return
+    if (!form.getValues('full_name')) form.setValue('full_name', leadData.name)
+    if (!form.getValues('phone')) form.setValue('phone', toLocalPhone(leadData.phone))
+  }, [leadData, form])
 
   const activePlans = useMemo(() => plans.data?.filter((p) => p.active) ?? [], [plans.data])
   const [planId, admission, discount, payment, method, name] = useWatch({
@@ -114,7 +135,10 @@ export default function AddMemberPage() {
     try {
       const result = await addMember.mutateAsync({
         id: memberId,
-        member: memberFieldsToRow(v),
+        member: {
+          ...memberFieldsToRow(v),
+          source: leadData?.source ?? (referredBy ? 'referral' : null),
+        },
         photo,
         planId: v.plan_id || null,
         startDate: v.plan_id ? v.start_date || null : null,
@@ -130,6 +154,13 @@ export default function AddMemberPage() {
         return
       }
       if (result.photoFailed) toast.warning(t('members.form.photoFailed'))
+      try {
+        await linkNewMember(result.member_id, referredBy || null, leadData?.id ?? null)
+        if (leadData) void qc.invalidateQueries({ queryKey: leadKeys.all(gym.id) })
+      } catch (linkErr) {
+        console.warn('link member', linkErr)
+        toast.warning(t('leads.linkFailed'))
+      }
       setDone({ ...result, name: v.full_name, phone: v.phone })
     } catch (e) {
       console.error(e)
@@ -158,6 +189,27 @@ export default function AddMemberPage() {
             dupes={phoneDup.dupes}
             onPhoneBlur={(p) => void phoneDup.check(p)}
           />
+          {leadData && (
+            <p className="rounded-tile bg-surface-2 px-4 py-3 text-caption text-ink-2">
+              {t('leads.convertingFrom', { name: leadData.name })}
+            </p>
+          )}
+          {members.data && members.data.length > 0 && (
+            <SelectField
+              label={`${t('members.form.referredBy')} (${t('common.optional')})`}
+              value={referredBy}
+              onChange={(e) => setReferredBy(e.target.value)}
+            >
+              <option value="">—</option>
+              {members.data
+                .filter((m) => m.active)
+                .map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.full_name} · {m.member_code}
+                  </option>
+                ))}
+            </SelectField>
+          )}
         </Card>
 
         <Card className="flex flex-col gap-4">
@@ -288,6 +340,7 @@ export default function AddMemberPage() {
           onAddAnother={() => {
             form.reset(blank)
             setPhoto(null)
+            setReferredBy('')
             setMemberId(crypto.randomUUID())
             setDone(null)
             window.scrollTo({ top: 0 })

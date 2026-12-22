@@ -369,3 +369,25 @@ export function useChangePlan(gymId: string, memberId: string) {
     onSuccess: () => invalidateMember(qc, gymId, memberId),
   })
 }
+
+/** Referral tracking (Phase 8): who brought this member, and who they brought. */
+export function useReferrals(gymId: string, memberId: string, referredBy: string | null) {
+  return useQuery({
+    queryKey: [...gymKeys.member(gymId, memberId), 'referrals', referredBy] as const,
+    queryFn: async () => {
+      const [by, brought] = await Promise.all([
+        referredBy
+          ? supabase.from('members').select('id, full_name').eq('id', referredBy).maybeSingle()
+          : Promise.resolve({ data: null, error: null }),
+        supabase
+          .from('members')
+          .select('id, full_name, join_date')
+          .eq('referred_by', memberId)
+          .order('join_date', { ascending: false }),
+      ])
+      if (by.error) throw by.error
+      if (brought.error) throw brought.error
+      return { by: by.data, brought: brought.data }
+    },
+  })
+}
