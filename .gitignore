@@ -34,3 +34,6 @@ dev-dist
 # Supabase local
 supabase/.temp
 supabase/.branches
+
+# Data backups (contain member data)
+backups/

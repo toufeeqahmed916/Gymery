@@ -1,0 +1,631 @@
+/**
+ * Gymery database test — runs every migration in an embedded Postgres (PGlite)
+ * with stand-ins for Supabase's auth / storage schemas and roles, then checks
+ * RLS isolation and the business-logic RPCs.
+ *
+ *   npm run db:test
+ *
+ * Stand-ins mimic Supabase: roles anon / authenticated / service_role (bypassrls),
+ * auth.uid() from request.jwt.claim.sub, permissive default grants on public
+ * (so our revokes are really tested). pg_cron is not available here, so the
+ * cron migration is skipped; it runs on the hosted project.
+ */
+import { strict as assert } from 'node:assert'
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { PGlite } from '@electric-sql/pglite'
+import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto'
+
+const MIGRATIONS = join(process.cwd(), 'supabase', 'migrations')
+
+const BOOTSTRAP = /* sql */ `
+  create role anon nologin noinherit;
+  create role authenticated nologin noinherit;
+  create role service_role nologin noinherit bypassrls;
+
+  create schema auth;
+  create schema extensions;
+  create schema storage;
+  grant usage on schema public, auth, extensions, storage to anon, authenticated, service_role;
+
+  create table auth.users (
+    id uuid primary key default gen_random_uuid(),
+    email text unique,
+    raw_user_meta_data jsonb not null default '{}'::jsonb,
+    created_at timestamptz not null default now()
+  );
+  create function auth.uid() returns uuid language sql stable as $$
+    select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
+  $$;
+  grant execute on function auth.uid() to anon, authenticated, service_role;
+
+  create table storage.buckets (
+    id text primary key, name text not null, public boolean default false,
+    file_size_limit bigint, allowed_mime_types text[]
+  );
+  create table storage.objects (
+    id uuid primary key default gen_random_uuid(),
+    bucket_id text references storage.buckets (id),
+    name text not null,
+    owner uuid default auth.uid(),
+    created_at timestamptz default now()
+  );
+  alter table storage.objects enable row level security;
+  create function storage.foldername(name text) returns text[] language sql immutable as $$
+    select (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'), 1) - 1]
+  $$;
+  grant select, insert, update, delete on storage.objects to authenticated, service_role;
+  grant select on storage.buckets to authenticated, service_role;
+  grant execute on function storage.foldername(text) to authenticated, service_role;
+
+  -- Supabase's permissive defaults on public, so the migrations' revokes are exercised
+  alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+  alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
+  alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
+`
+
+type Role = 'anon' | 'authenticated' | 'service_role'
+
+let passed = 0
+async function test(name: string, fn: () => Promise<void>) {
+  try {
+    await fn()
+    passed++
+    console.log(`  ✓ ${name}`)
+  } catch (err) {
+    console.error(`  ✗ ${name}`)
+    throw err
+  }
+}
+
+async function main() {
+  const db = new PGlite({ extensions: { pgcrypto } })
+  await db.exec(BOOTSTRAP)
+
+  console.log('Applying migrations')
+  for (const file of readdirSync(MIGRATIONS)
+    .filter((f) => f.endsWith('.sql'))
+    .sort()) {
+    if (file.includes('_cron')) {
+      console.log(`  - ${file} (skipped: pg_cron runs on hosted Supabase only)`)
+      continue
+    }
+    try {
+      await db.exec(readFileSync(join(MIGRATIONS, file), 'utf8'))
+      console.log(`  ✓ ${file}`)
+    } catch (err) {
+      console.error(`  ✗ ${file}`)
+      throw err
+    }
+  }
+
+  /** Run queries as a Supabase role + user, then return to superuser. */
+  async function as<T>(role: Role, uid: string | null, fn: () => Promise<T>): Promise<T> {
+    await db.query(`select set_config('request.jwt.claim.sub', $1, false)`, [uid ?? ''])
+    await db.exec(`set role ${role}`)
+    try {
+      return await fn()
+    } finally {
+      await db.exec('reset role')
+      await db.query(`select set_config('request.jwt.claim.sub', '', false)`)
+    }
+  }
+  const one = async <T = Record<string, unknown>>(sql: string, params: unknown[] = []) =>
+    (await db.query<T>(sql, params)).rows[0] as T
+  const rows = async <T = Record<string, unknown>>(sql: string, params: unknown[] = []) =>
+    (await db.query<T>(sql, params)).rows
+  const fails = async (sql: string, params: unknown[], pattern: RegExp) => {
+    await assert.rejects(db.query(sql, params), (e: Error) => {
+      assert.match(e.message, pattern)
+      return true
+    })
+  }
+
+  // ---------------------------------------------------------------- fixtures
+  console.log('Fixtures')
+  const user = async (email: string) =>
+    (await one<{ id: string }>(`insert into auth.users (email) values ($1) returning id`, [email]))
+      .id
+  const superId = await user('founder@gymery.test')
+  const ownerA = await user('a@gym.test')
+  const ownerB = await user('b@gym.test')
+  const ownerC = await user('c@gym.test')
+  await db.query(`update public.profiles set is_super_admin = true where id = $1`, [superId])
+
+  const gym = async (owner: string, name: string, slug: string, endOffset: number) =>
+    (
+      await one<{ id: string }>(
+        `insert into public.gyms (owner_id, name, slug, receipt_prefix, subscription_end)
+         values ($1, $2, $3, public.gen_receipt_prefix($2), public.today_pk() + $4::int) returning id`,
+        [owner, name, slug, endOffset],
+      )
+    ).id
+  const gymA = await gym(ownerA, 'Iron Fitness Club', 'iron-fitness', 30)
+  const gymB = await gym(ownerB, 'Powerhouse', 'powerhouse', 30)
+  const gymC = await gym(ownerC, 'Lapsed Gym', 'lapsed-gym', -1)
+  for (const g of [gymA, gymB, gymC]) await db.query(`select public.seed_gym_defaults($1)`, [g])
+  console.log('  ✓ 3 gyms (C has an ended subscription), defaults seeded')
+
+  const planOf = async (g: string, name: string) =>
+    (
+      await one<{ id: string }>(`select id from public.plans where gym_id = $1 and name = $2`, [
+        g,
+        name,
+      ])
+    ).id
+  const monthlyA = await planOf(gymA, 'Monthly')
+  const monthlyB = await planOf(gymB, 'Monthly')
+
+  // ---------------------------------------------------------------- tests
+  console.log('Utilities')
+  await test('receipt prefix from initials / single word', async () => {
+    assert.equal(
+      (await one<{ p: string }>(`select public.gen_receipt_prefix('Iron Fitness Club') p`)).p,
+      'IFC',
+    )
+    assert.equal(
+      (await one<{ p: string }>(`select public.gen_receipt_prefix('Powerhouse') p`)).p,
+      'POW',
+    )
+  })
+  await test('card token is ≥ 24 url-safe chars', async () => {
+    const { t } = await one<{ t: string }>(`select public.gen_card_token() t`)
+    assert.ok(t.length >= 24 && /^[A-Za-z0-9_-]+$/.test(t), t)
+  })
+
+  console.log('Owner isolation (RLS)')
+  let memberA = ''
+  let codeA = ''
+  let tokenA = ''
+  await test('owner A adds a member to own gym; token + code are server-generated', async () => {
+    const m = await as('authenticated', ownerA, () =>
+      one<{ id: string; member_code: string; card_token: string }>(
+        `insert into public.members (gym_id, full_name, phone, card_token)
+         values ($1, 'Ali Raza', '+923001234567', 'weak') returning id, member_code, card_token`,
+        [gymA],
+      ),
+    )
+    memberA = m.id
+    codeA = m.member_code
+    tokenA = m.card_token
+    assert.notEqual(m.card_token, 'weak')
+    assert.match(m.member_code, /^[A-Z2-9]{6}$/)
+  })
+  await test('owner A cannot insert into gym B', async () => {
+    await as('authenticated', ownerA, () =>
+      fails(
+        `insert into public.members (gym_id, full_name) values ($1, 'Intruder')`,
+        [gymB],
+        /row-level security/,
+      ),
+    )
+  })
+  let memberB = ''
+  await test('owner B sees only their own members', async () => {
+    memberB = (
+      await as('authenticated', ownerB, () =>
+        one<{ id: string }>(
+          `insert into public.members (gym_id, full_name) values ($1, 'Sara Khan') returning id`,
+          [gymB],
+        ),
+      )
+    ).id
+    const seen = await as('authenticated', ownerB, () =>
+      rows<{ id: string }>(`select id from public.members`),
+    )
+    assert.deepEqual(
+      seen.map((r) => r.id),
+      [memberB],
+    )
+    const gyms = await as('authenticated', ownerB, () =>
+      rows<{ id: string }>(`select id from public.gyms`),
+    )
+    assert.deepEqual(
+      gyms.map((r) => r.id),
+      [gymB],
+    )
+  })
+  await test('cannot reference another gym’s member (composite FK)', async () => {
+    await as('authenticated', ownerA, () =>
+      fails(
+        `insert into public.invoices (gym_id, member_id, type, amount_due) values ($1, $2, 'other', 500)`,
+        [gymA, memberB],
+        /foreign key|same_gym/,
+      ),
+    )
+  })
+
+  console.log('Memberships & payments')
+  let invoiceA = ''
+  await test('rpc_add_membership creates membership + invoice (end = start + 30 - 1)', async () => {
+    const r = await as('authenticated', ownerA, () =>
+      one<{ r: { invoice_id: string; start_date: string; end_date: string } }>(
+        `select public.rpc_add_membership($1, $2) r`,
+        [memberA, monthlyA],
+      ),
+    )
+    invoiceA = r.r.invoice_id
+    const days = (Date.parse(r.r.end_date) - Date.parse(r.r.start_date)) / 86400000
+    assert.equal(days, 29)
+    const inv = await one<{ balance: string; status: string }>(
+      `select balance, status from public.invoices where id = $1`,
+      [invoiceA],
+    )
+    assert.equal(Number(inv.balance), 3000)
+    assert.equal(inv.status, 'pending')
+  })
+  const pay1 = crypto.randomUUID()
+  await test('partial payment → receipt IFC-YYYY-0001, invoice partial', async () => {
+    const r = await as('authenticated', ownerA, () =>
+      one<{
+        r: { payment: { receipt_no: string }; invoice_status: string; invoice_balance: number }
+      }>(`select public.rpc_collect_payment($1, $2, 1000, 'cash', $3) r`, [
+        pay1,
+        memberA,
+        invoiceA,
+      ]),
+    )
+    assert.match(r.r.payment.receipt_no, /^IFC-\d{4}-0001$/)
+    assert.equal(r.r.invoice_status, 'partial')
+    assert.equal(Number(r.r.invoice_balance), 2000)
+  })
+  await test('replaying the same payment id is idempotent', async () => {
+    const r = await as('authenticated', ownerA, () =>
+      one<{ r: { replayed: boolean } }>(
+        `select public.rpc_collect_payment($1, $2, 1000, 'cash', $3) r`,
+        [pay1, memberA, invoiceA],
+      ),
+    )
+    assert.equal(r.r.replayed, true)
+    assert.equal(
+      (await one<{ n: string }>(`select count(*) n from public.payments`)).n.toString(),
+      '1',
+    )
+  })
+  await test('overpaying an invoice is rejected', async () => {
+    await as('authenticated', ownerA, () =>
+      fails(
+        `select public.rpc_collect_payment($1, $2, 99999, 'cash', $3)`,
+        [crypto.randomUUID(), memberA, invoiceA],
+        /amount_exceeds_balance/,
+      ),
+    )
+  })
+  const pay2 = crypto.randomUUID()
+  await test('second payment → 0002, invoice paid', async () => {
+    const r = await as('authenticated', ownerA, () =>
+      one<{ r: { payment: { receipt_no: string }; invoice_status: string } }>(
+        `select public.rpc_collect_payment($1, $2, 2000, 'jazzcash', $3) r`,
+        [pay2, memberA, invoiceA],
+      ),
+    )
+    assert.match(r.r.payment.receipt_no, /-0002$/)
+    assert.equal(r.r.invoice_status, 'paid')
+  })
+  await test('void restores balance; receipt numbers are never reused', async () => {
+    await as('authenticated', ownerA, () =>
+      db.query(`select public.rpc_void_payment($1, 'Entered twice')`, [pay2]),
+    )
+    const inv = await one<{ balance: string; status: string }>(
+      `select balance, status from public.invoices where id = $1`,
+      [invoiceA],
+    )
+    assert.equal(Number(inv.balance), 2000)
+    assert.equal(inv.status, 'partial')
+    const r = await as('authenticated', ownerA, () =>
+      one<{ r: { payment: { receipt_no: string } } }>(
+        `select public.rpc_collect_payment($1, $2, 2000, 'cash', $3) r`,
+        [crypto.randomUUID(), memberA, invoiceA],
+      ),
+    )
+    assert.match(r.r.payment.receipt_no, /-0003$/)
+  })
+  await test('void needs a reason', async () => {
+    await as('authenticated', ownerA, () =>
+      fails(`select public.rpc_void_payment($1, '  ')`, [pay1], /void_reason_required/),
+    )
+  })
+  await test('payments cannot be deleted, edited or inserted directly', async () => {
+    await as('authenticated', ownerA, async () => {
+      await fails(`delete from public.payments where id = $1`, [pay1], /permission denied/)
+      await fails(
+        `update public.payments set amount = 1 where id = $1`,
+        [pay1],
+        /permission denied/,
+      )
+      await fails(
+        `insert into public.payments (gym_id, member_id, amount, method, receipt_no) values ($1, $2, 1, 'cash', 'X-1')`,
+        [gymA, memberA],
+        /permission denied/,
+      )
+    })
+  })
+  await test('renewal through rpc_collect_payment starts the day after current end', async () => {
+    const before = await one<{ end_date: string }>(
+      `select max(end_date)::text end_date from public.memberships where member_id = $1`,
+      [memberA],
+    )
+    await as('authenticated', ownerA, () =>
+      db.query(`select public.rpc_collect_payment($1, $2, 3000, 'easypaisa', null, $3)`, [
+        crypto.randomUUID(),
+        memberA,
+        monthlyA,
+      ]),
+    )
+    const ms = await rows<{ start_date: string }>(
+      `select start_date::text from public.memberships where member_id = $1 order by start_date`,
+      [memberA],
+    )
+    const next = new Date(Date.parse(before.end_date) + 86400000).toISOString().slice(0, 10)
+    assert.equal(ms.at(-1)?.start_date, next)
+  })
+  await test('owner B cannot see or touch gym A payments', async () => {
+    await as('authenticated', ownerB, async () => {
+      assert.equal((await rows(`select * from public.payments`)).length, 0)
+      await fails(`select public.rpc_void_payment($1, 'x')`, [pay1], /payment_not_found/)
+      await fails(
+        `select public.rpc_collect_payment($1, $2, 100, 'cash')`,
+        [crypto.randomUUID(), memberA],
+        /member_not_found/,
+      )
+      await fails(
+        `select public.rpc_add_membership($1, $2)`,
+        [memberA, monthlyB],
+        /member_not_found/,
+      )
+      assert.equal(
+        (await rows(`select * from public.v_member_status where id = $1`, [memberA])).length,
+        0,
+      )
+    })
+  })
+
+  console.log('Check-in, freeze, card token')
+  await test('check-in by QR code, second scan is "already"', async () => {
+    const r1 = await as('authenticated', ownerA, () =>
+      one<{ r: { result: string; streak: number } }>(`select public.rpc_checkin($1) r`, [codeA]),
+    )
+    assert.equal(r1.r.result, 'checked_in')
+    assert.equal(r1.r.streak, 1)
+    const r2 = await as('authenticated', ownerA, () =>
+      one<{ r: { result: string } }>(`select public.rpc_checkin($1) r`, [codeA.toLowerCase()]),
+    )
+    assert.equal(r2.r.result, 'already')
+  })
+  await test('expired member is blocked (owner setting), unknown code is not_found', async () => {
+    const r = await as('authenticated', ownerB, () =>
+      one<{ r: { result: string } }>(`select public.rpc_checkin(null, $1) r`, [memberB]),
+    )
+    assert.equal(r.r.result, 'expired')
+    const nf = await as('authenticated', ownerB, () =>
+      one<{ r: { result: string } }>(`select public.rpc_checkin($1) r`, [codeA]),
+    )
+    assert.equal(nf.r.result, 'not_found')
+  })
+  await test('freeze adds days; limit enforced; unfreeze gives them back', async () => {
+    const ms = await one<{ id: string; end_date: string; start_date: string }>(
+      `select id, end_date::text, start_date::text from public.memberships where member_id = $1 order by start_date limit 1`,
+      [memberA],
+    )
+    await as('authenticated', ownerA, () =>
+      db.query(`select public.rpc_freeze($1, $2::date + 1, $2::date + 5, 'Travel')`, [
+        ms.id,
+        ms.start_date,
+      ]),
+    )
+    const after = await one<{ end_date: string }>(
+      `select end_date::text from public.memberships where id = $1`,
+      [ms.id],
+    )
+    assert.equal((Date.parse(after.end_date) - Date.parse(ms.end_date)) / 86400000, 5)
+    await as('authenticated', ownerA, () =>
+      fails(
+        `select public.rpc_freeze($1, $2::date + 10, $2::date + 14)`,
+        [ms.id, ms.start_date],
+        /freeze_limit_exceeded/,
+      ),
+    )
+    const f = await one<{ id: string }>(`select id from public.freezes where membership_id = $1`, [
+      ms.id,
+    ])
+    await as('authenticated', ownerA, () => db.query(`select public.rpc_unfreeze($1)`, [f.id]))
+    const back = await one<{ end_date: string }>(
+      `select end_date::text from public.memberships where id = $1`,
+      [ms.id],
+    )
+    assert.equal(back.end_date, ms.end_date)
+  })
+  await test('card token cannot be edited directly; regenerate works', async () => {
+    await as('authenticated', ownerA, () =>
+      fails(
+        `update public.members set card_token = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaa' where id = $1`,
+        [memberA],
+        /rpc_regenerate_card_token/,
+      ),
+    )
+    const r = await as('authenticated', ownerA, () =>
+      one<{ t: string }>(`select public.rpc_regenerate_card_token($1) t`, [memberA]),
+    )
+    assert.notEqual(r.t, tokenA)
+    tokenA = r.t
+  })
+
+  console.log('Owner cannot escalate')
+  await test('owner cannot make themselves super admin or extend their subscription', async () => {
+    await as('authenticated', ownerA, async () => {
+      await fails(
+        `update public.profiles set is_super_admin = true where id = $1`,
+        [ownerA],
+        /permission denied/,
+      )
+      await fails(
+        `update public.gyms set subscription_end = '2099-01-01' where id = $1`,
+        [gymA],
+        /permission denied/,
+      )
+      await fails(
+        `update public.gyms set status = 'active' where id = $1`,
+        [gymA],
+        /permission denied/,
+      )
+      await fails(`select public.admin_set_gym_status($1, 'active')`, [gymC], /super_admin_only/)
+      await db.query(`update public.gyms set name = 'Iron Fitness Club DHA' where id = $1`, [gymA])
+    })
+  })
+  await test('password-changed flag can be cleared by the owner', async () => {
+    await db.query(`update public.profiles set must_change_password = true where id = $1`, [ownerA])
+    await as('authenticated', ownerA, () => db.query(`select public.rpc_password_changed()`))
+    assert.equal(
+      (
+        await one<{ f: boolean }>(
+          `select must_change_password f from public.profiles where id = $1`,
+          [ownerA],
+        )
+      ).f,
+      false,
+    )
+  })
+
+  console.log('Read-only gym')
+  await test('ended subscription: can read, cannot write', async () => {
+    await as('authenticated', ownerC, async () => {
+      assert.equal((await rows(`select * from public.gyms`)).length, 1)
+      assert.ok((await rows(`select * from public.plans`)).length > 0)
+      await fails(
+        `insert into public.members (gym_id, full_name) values ($1, 'New')`,
+        [gymC],
+        /row-level security/,
+      )
+      await fails(`select public.rpc_checkin('ABCDEF')`, [], /gym_read_only/)
+    })
+  })
+  await test('expire_gym_subscriptions flags C; super admin payment reactivates it', async () => {
+    assert.equal((await one<{ n: number }>(`select public.expire_gym_subscriptions() n`)).n, 1)
+    assert.equal(
+      (await one<{ s: string }>(`select status s from public.gyms where id = $1`, [gymC])).s,
+      'read_only',
+    )
+    await as('authenticated', superId, () =>
+      db.query(
+        `select public.admin_record_subscription($1, 5000, 'jazzcash', public.today_pk(), public.today_pk() + 30)`,
+        [gymC],
+      ),
+    )
+    assert.equal(
+      (await one<{ s: string }>(`select status s from public.gyms where id = $1`, [gymC])).s,
+      'active',
+    )
+    assert.ok(
+      (await rows(`select * from public.admin_actions where gym_id = $1`, [gymC])).length >= 1,
+    )
+  })
+
+  console.log('Super admin')
+  await test('super admin sees all gyms and members', async () => {
+    await as('authenticated', superId, async () => {
+      assert.equal((await rows(`select * from public.gyms`)).length, 3)
+      assert.equal((await rows(`select * from public.members`)).length, 2)
+    })
+  })
+
+  console.log('Anonymous visitor & member card')
+  await test('anon has no table or RPC access', async () => {
+    await as('anon', null, async () => {
+      await fails(`select * from public.members`, [], /permission denied/)
+      await fails(`select * from public.gyms`, [], /permission denied/)
+      await fails(`select public.rpc_checkin('ABCDEF')`, [], /permission denied/)
+      await fails(`select public.get_member_card($1)`, [tokenA], /permission denied/)
+      await fails(`select public.my_gym_id()`, [], /permission denied/)
+    })
+  })
+  await test('owners cannot call get_member_card (service role only)', async () => {
+    await as('authenticated', ownerA, () =>
+      fails(`select public.get_member_card($1)`, [tokenA], /permission denied/),
+    )
+  })
+  await test('member card returns only safe fields', async () => {
+    const card = await as('service_role', null, () =>
+      one<{
+        c: {
+          gym: { name: string }
+          member: Record<string, unknown>
+          receipts: unknown[]
+          dues: number
+        }
+      }>(`select public.get_member_card($1) c`, [tokenA]),
+    )
+    assert.equal(card.c.gym.name, 'Iron Fitness Club DHA')
+    assert.equal(card.c.member.full_name, 'Ali Raza')
+    for (const secret of ['phone', 'cnic', 'health_notes', 'card_token', 'id']) {
+      assert.ok(!(secret in card.c.member), `member card leaks ${secret}`)
+    }
+    assert.ok(!JSON.stringify(card.c).includes('+92300'), 'phone leaked somewhere in the card')
+    assert.ok(card.c.receipts.length >= 2)
+    const none = await as('service_role', null, () =>
+      one<{ c: unknown }>(`select public.get_member_card('nope-nope-nope-nope-nope-nope') c`),
+    )
+    assert.equal(none.c, null)
+  })
+
+  console.log('Storage')
+  await test('owner uploads only into their own gym folder', async () => {
+    await as('authenticated', ownerA, async () => {
+      await db.query(`insert into storage.objects (bucket_id, name) values ('member-photos', $1)`, [
+        `${gymA}/ali.webp`,
+      ])
+      await fails(
+        `insert into storage.objects (bucket_id, name) values ('member-photos', $1)`,
+        [`${gymB}/x.webp`],
+        /row-level security/,
+      )
+    })
+    const seenByB = await as('authenticated', ownerB, () => rows(`select * from storage.objects`))
+    assert.equal(seenByB.length, 0)
+  })
+
+  console.log('Demo gym + dashboard')
+  await test('seed_demo_data fills a demo gym; dashboard reads it', async () => {
+    const demoOwner = await user('demo@gymery.test')
+    const demo = await one<{ id: string }>(
+      `insert into public.gyms (owner_id, name, slug, receipt_prefix, subscription_end, is_demo)
+       values ($1, 'Gymery Demo Fitness', 'demo', 'GDF', public.today_pk() + 3650, true) returning id`,
+      [demoOwner],
+    )
+    const r = await as('service_role', null, () =>
+      one<{ r: { members: number } }>(`select public.seed_demo_data($1) r`, [demo.id]),
+    )
+    assert.equal(r.r.members, 28)
+    const dash = await as('authenticated', demoOwner, () =>
+      one<{ d: Record<string, number> }>(`select public.v_today_dashboard() d`),
+    )
+    assert.ok(dash.d.collected_month > 0, JSON.stringify(dash.d))
+    assert.ok(dash.d.expiring > 0 && dash.d.checkins_today > 0, JSON.stringify(dash.d))
+    const statuses = await rows<{ status: string; n: string }>(
+      `select status, count(*) n from public.members where gym_id = $1 group by status order by status`,
+      [demo.id],
+    )
+    console.log(
+      '    demo statuses:',
+      statuses.map((s) => `${s.status}=${s.n}`).join(' '),
+      '| dashboard:',
+      JSON.stringify(dash.d),
+    )
+    // seeding a non-demo gym is refused
+    await as('service_role', null, () =>
+      fails(`select public.seed_demo_data($1)`, [gymA], /is_demo/),
+    )
+  })
+
+  await test('daily jobs run cleanly', async () => {
+    await db.query(`select public.mark_overdue_invoices()`)
+    await db.query(`select public.refresh_all_member_statuses()`)
+  })
+
+  console.log(`\nAll ${passed} checks passed.`)
+  await db.close()
+}
+
+main().catch((err) => {
+  console.error(err)
+  process.exit(1)
+})

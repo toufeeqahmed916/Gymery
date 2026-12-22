@@ -11,7 +11,13 @@
     "lint": "oxlint",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "icons": "pwa-assets-generator"
+    "icons": "pwa-assets-generator",
+    "db:test": "tsx scripts/db-test.ts",
+    "db:push": "supabase db push",
+    "db:types": "supabase gen types typescript --linked --schema public > src/types/database.ts",
+    "admin:promote": "tsx --env-file=.env.local scripts/promote-super-admin.ts",
+    "demo:setup": "tsx --env-file=.env.local scripts/setup-demo.ts",
+    "backup": "tsx --env-file=.env.local scripts/backup.ts"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.3.2",
@@ -38,6 +44,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
@@ -48,6 +55,7 @@
     "prettier": "^3.10.3",
     "prettier-plugin-tailwindcss": "^0.8.1",
     "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.16",
     "tw-animate-css": "^1.5.0",
     "typescript": "~7.1.2",
     "vite": "^8.4.5",

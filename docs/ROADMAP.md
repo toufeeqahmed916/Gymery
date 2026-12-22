@@ -4,6 +4,8 @@ Source of truth: [CLAUDE.md](../CLAUDE.md). Design: **Deep Plum** (`#35063E` pri
 
 We work one phase at a time. Each phase ends with: typecheck + lint pass, test at 360px in **EN and UR (RTL)**, a small commit per feature, and your approval before the next phase.
 
+Every phase also has a **Your steps** list: the things only you can do (dashboard clicks, SQL, keys, commands, testing, git). Claude never commits or pushes; you run the git commands at the end of each phase.
+
 | #   | Phase                          | Main output                                           |
 | --- | ------------------------------ | ----------------------------------------------------- |
 | 0   | Project setup                  | Repo, Vite app, tooling, tokens, i18n, PWA            |
@@ -34,12 +36,16 @@ We work one phase at a time. Each phase ends with: typecheck + lint pass, test a
 
 **Done when:** `npm run dev` shows a blank purple-themed shell, EN/UR toggle flips RTL, typecheck + lint clean, pushed to GitHub.
 
+**Your steps:** `git add .` → `git commit` → `git push origin main`. ✅ done
+
 ## Phase 1 — Design system (component kit)
 
 Build every §6.4 component on a `/dev/ui` page, matching ref 1 closely:
 HeroCard, StatTile, SegmentedControl, AmountDisplay, TrendChart, CategoryBar, RingChart, QuickActions, MemberRow/TransactionRow, MembershipCard, ProgressRow, AmountEntry, TileGrid, BottomNav (+ FAB), Sidebar (desktop), StatusBadge, WhatsAppButton, EmptyState, StreakCard, ProgressRing, Avatar. Light + dark variants, motion per §6.5, reduced-motion respected.
 
 **Done when:** you review `/dev/ui` on mobile + desktop in EN/UR and **approve the look**. No screens are built before this.
+
+**Your steps:** review `/dev/ui`, approve, then commit + push. ✅ done
 
 ## Phase 2 — Supabase backend
 
@@ -52,6 +58,16 @@ HeroCard, StatTile, SegmentedControl, AmountDisplay, TrendChart, CategoryBar, Ri
 
 **Done when:** RLS test passes with 2 owner accounts (A never sees B) + anon sees nothing.
 
+**Your steps** (full detail in [SUPABASE.md](SUPABASE.md)):
+
+1. Create the Supabase project (free, region Mumbai).
+2. Auth: sign-ups **OFF**, confirm email **OFF**, Site URL `http://localhost:5173`, redirect `http://localhost:5173/reset`.
+3. Copy `.env.example` → `.env.local`, fill URL, anon key, service role key, sales WhatsApp, demo login.
+4. Install Supabase CLI (Scoop), then `supabase login`, `supabase link --project-ref …`, `npm run db:push`, `npm run db:types` (or run the 7 migration files in the SQL Editor in order).
+5. Create your own user in Authentication → Users, then `npm run admin:promote -- --email you@…`.
+6. `npm run demo:setup`.
+7. Commit + push (never `.env.local`).
+
 ## Phase 3 — Auth, public pages, super admin
 
 - `/login`, `/forgot`, `/reset`, `/change-password` (forced), route guards (§11).
@@ -62,6 +78,13 @@ HeroCard, StatTile, SegmentedControl, AmountDisplay, TrendChart, CategoryBar, Ri
 
 **Done when:** you can create a gym in `/admin`, sign in as that owner, get forced to change password.
 
+**Your steps (expected):**
+
+1. Deploy the Edge Functions: `supabase functions deploy admin-create-gym` and `supabase functions deploy admin-reset-password` (the service role key is provided to functions automatically).
+2. Put `VITE_SALES_WHATSAPP` in `.env.local` if not done.
+3. Test: sign in as super admin → create a test gym → sign in as that owner in a private window → change password.
+4. Commit + push.
+
 ## Phase 4 — Setup wizard, plans, members
 
 - Setup wizard: Excel/CSV import (mapping, preview, phone duplicates) → plans & fees → payment accounts + reminder settings → success.
@@ -69,11 +92,15 @@ HeroCard, StatTile, SegmentedControl, AmountDisplay, TrendChart, CategoryBar, Ri
 - Members list (search, filter pills, sort), profile, add/edit (PK phone format), memberships, freeze/unfreeze, card-token regenerate, deactivate, welcome message on WhatsApp.
 - App shell: BottomNav (Home · Members · + · Insights · More), "+" action sheet, desktop sidebar.
 
+**Your steps (expected):** any new migration → `npm run db:push` + `npm run db:types`; test import with a real Excel/CSV of your members; commit + push.
+
 ## Phase 5 — Fees & payments
 
 - Collect fee (`AmountEntry`): member picker, renewal/dues, partial payments, method tiles, date, note, screenshot (compressed).
 - Receipt numbering `{PREFIX}-{YYYY}-{0001}`, receipt PNG, share via Web Share / wa.me.
 - Payments list (All · Paid · Partial · Pending), grouped by day, totals by method, void with reason, export.
+
+**Your steps (expected):** `npm run db:push` if new migrations; test a payment + receipt share on your Android phone (WhatsApp); commit + push.
 
 ## Phase 6 — Check-in & attendance
 
@@ -81,6 +108,8 @@ HeroCard, StatTile, SegmentedControl, AmountDisplay, TrendChart, CategoryBar, Ri
 - Dexie offline queue (check-ins, members, payments), sync on reconnect, "Offline — N items will sync" banner, idempotent RPCs.
 - Attendance: today live, by date, per member, peak-hours chart; streaks.
 - Member QR cards: image + A4 PDF sheet.
+
+**Your steps (expected):** test the camera scanner on your phone (needs HTTPS or localhost: use the LAN URL from `npm run dev -- --host` via a tunnel, or wait for the Phase 9 deploy); test offline (airplane mode) check-ins; commit + push.
 
 ## Phase 7 — Home, messages, member card (MVP finish)
 
@@ -92,6 +121,8 @@ HeroCard, StatTile, SegmentedControl, AmountDisplay, TrendChart, CategoryBar, Ri
 
 **Done when (MVP acceptance):** an owner can run a full day without paper and members receive their card link.
 
+**Your steps (expected):** `npm run db:push` (adds the 07:00 message cron); `supabase functions deploy member-card`; check Database → Cron Jobs shows the 3 jobs; open a member card link on a phone; commit + push.
+
 ## Phase 8 — Growth features
 
 - Leads + trials + convert to member; inactive alerts, win-back, birthdays.
@@ -100,12 +131,21 @@ HeroCard, StatTile, SegmentedControl, AmountDisplay, TrendChart, CategoryBar, Ri
 - Trainers (names only) + PT packages, sessions, commission; workout/diet plans; measurements.
 - Referral tracking; member card phase 2 (streak, plans, progress, PT left).
 
+**Your steps (expected):** `npm run db:push` + `npm run db:types`; test each screen; commit + push.
+
 ## Phase 9 — Vercel deployment
 
 - Vercel project linked to GitHub, env vars (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_SALES_WHATSAPP`, `VITE_APP_URL`), SPA rewrites, preview deploys per branch.
 - Supabase: production Auth URLs / redirect URLs, email templates, Edge Function secrets, cron verified.
 - Custom domain (optional), PWA install check, Lighthouse ≥ 90 on mid Android, login route < 200 KB JS gzip.
 - Final RLS audit, backup script run, demo gym reset, Sentry (optional).
+
+**Your steps (expected):**
+
+1. Create the Vercel project from the GitHub repo, add the 4 `VITE_` env vars (never the service role key).
+2. Supabase Auth → URL Configuration: Site URL + `/reset` redirect = your Vercel/domain URL.
+3. Optional: buy/connect a domain in Vercel.
+4. `npm run backup`, `npm run demo:setup`, install the PWA on your phone and test.
 
 ---
 

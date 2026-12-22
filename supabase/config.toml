@@ -1,0 +1,43 @@
+# Supabase CLI config for Gymery.
+# Only matters for the CLI (link / db push / gen types / optional local Docker stack).
+# The hosted project's Auth settings are set in the dashboard (see docs/SUPABASE.md).
+project_id = "gymery"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+port = 54322
+major_version = 17
+
+[db.seed]
+enabled = true
+sql_paths = ["./seed.sql"]
+
+[studio]
+enabled = true
+port = 54323
+
+[storage]
+enabled = true
+file_size_limit = "1MiB"
+
+[auth]
+enabled = true
+site_url = "http://localhost:5173"
+additional_redirect_urls = ["http://localhost:5173/reset"]
+# CLAUDE.md §2: no public sign-up, ever. Owners are created by the super admin.
+enable_signup = false
+minimum_password_length = 8
+
+[auth.email]
+enable_signup = false
+enable_confirmations = false
+double_confirm_changes = true
+
+[edge_runtime]
+enabled = true
