@@ -1,17 +1,15 @@
-import { LogOut, MessageCircle, Rocket, Store, Unlink } from 'lucide-react'
+import { LogOut, MessageCircle, Unlink } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { useLoaderData, useNavigate } from 'react-router'
+import { useNavigate } from 'react-router'
 import { Logo } from '@/components/brand/Logo'
-import { SubscriptionBanner } from '@/components/layout/SubscriptionBanner'
 import { Avatar } from '@/components/shared/Avatar'
 import { LanguageToggle } from '@/components/shared/LanguageToggle'
 import { EmptyState } from '@/components/shared/Misc'
 import { SALES_WHATSAPP } from '@/lib/env'
 import { openWhatsApp } from '@/lib/whatsapp'
-import { signOut, type ownerLoader, type setupLoader } from './session'
+import { signOut } from './session'
 
-// Temporary owner screens until the owner app (Phase 4) replaces them.
-// They prove the guards: owner → /setup until setup_done, then /app.
+// Shown to a signed-in user whose account has no gym.
 
 function SignedInShell({
   gymName,
@@ -49,36 +47,6 @@ function SignedInShell({
       </header>
       <main className="mx-auto flex max-w-2xl flex-col gap-5 px-5 pt-6 pb-16">{children}</main>
     </div>
-  )
-}
-
-export function OwnerHomePage() {
-  const { t } = useTranslation()
-  const { gym } = useLoaderData<typeof ownerLoader>()
-  return (
-    <SignedInShell gymName={gym.name} logoUrl={gym.logo_url}>
-      <SubscriptionBanner gym={gym} />
-      <EmptyState
-        icon={Store}
-        title={t('owner.readyTitle', { gym: gym.name })}
-        body={t('owner.readyBody')}
-      />
-    </SignedInShell>
-  )
-}
-
-export function SetupPage() {
-  const { t } = useTranslation()
-  const { gym } = useLoaderData<typeof setupLoader>()
-  return (
-    <SignedInShell gymName={gym.name} logoUrl={gym.logo_url}>
-      <SubscriptionBanner gym={gym} />
-      <EmptyState
-        icon={Rocket}
-        title={t('owner.setupTitle', { gym: gym.name })}
-        body={t('owner.setupBody')}
-      />
-    </SignedInShell>
   )
 }
 

@@ -24,12 +24,20 @@ export function errorMessage(err: unknown): string {
   }
   if (code === 'weak_password') return i18n.t('errors.weakPassword')
   if (code === 'same_password') return i18n.t('errors.samePassword')
+  if (msg === 'gym_read_only') return i18n.t('errors.rpc.gym_read_only')
   if (code === '42501' || /super_admin_only|permission denied|row-level security/i.test(msg)) {
     return i18n.t('errors.notAllowed')
   }
   if (code === 'slug_taken' || /gyms_slug_key/.test(msg)) return i18n.t('errors.slugTaken')
   if (code === 'email_taken') return i18n.t('errors.emailTaken')
   if (code === 'invalid_input') return i18n.t('errors.invalidInput')
+  // PostgREST: the RPC is not in the database yet (a migration was not run)
+  if (code === 'PGRST202') return i18n.t('errors.dbUpdateNeeded')
+  // RPCs raise short snake_case codes (e.g. freeze_limit_exceeded) → errors.rpc.*
+  if (/^[a-z_]+$/.test(msg) && i18n.exists(`errors.rpc.${msg}`)) {
+    return i18n.t(`errors.rpc.${msg}` as never)
+  }
+  if (code === '23514') return i18n.t('errors.invalidInput')
   return i18n.t('errors.generic')
 }
 

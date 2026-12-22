@@ -69,6 +69,7 @@ i18n.on('languageChanged', (lang) => {
 })
 
 export async function signOut() {
+  sessionStorage.removeItem('gymery.supportGym')
   await supabase.auth.signOut()
   queryClient.clear()
 }
@@ -133,20 +134,58 @@ function touchLastActive(gymId: string) {
     })
 }
 
-export async function ownerLoader() {
+// ---------------------------------------------------------------- support mode
+// The super admin can open a gym "as its owner" (§7.3). Read-only in the UI,
+// logged in admin_actions. The chosen gym lives in sessionStorage (this tab only).
+
+const SUPPORT_KEY = 'gymery.supportGym'
+
+export const supportGymQuery = (gymId: string) =>
+  queryOptions({
+    queryKey: ['support', gymId] as const,
+    queryFn: async () => {
+      const { data, error } = await supabase.from('gyms').select('*').eq('id', gymId).maybeSingle()
+      if (error) throw error
+      return data
+    },
+    staleTime: 60_000,
+  })
+
+export async function startSupport(gymId: string) {
+  const { error } = await supabase.rpc('admin_support_view', { p_gym_id: gymId })
+  if (error) throw error
+  sessionStorage.setItem(SUPPORT_KEY, gymId)
+}
+
+export function stopSupport() {
+  sessionStorage.removeItem(SUPPORT_KEY)
+}
+
+export type OwnerContext = AuthState & { gym: Gym; support: boolean }
+
+export async function ownerLoader(): Promise<OwnerContext> {
   const state = await getAuthState()
+  if (state?.profile.is_super_admin && !state.profile.must_change_password) {
+    const gymId = sessionStorage.getItem(SUPPORT_KEY)
+    const gym = gymId ? await queryClient.ensureQueryData(supportGymQuery(gymId)) : null
+    if (!gym) {
+      stopSupport()
+      throw redirect('/admin')
+    }
+    return { ...state, gym, support: true }
+  }
   if (homePath(state) !== '/app') throw redirect(homePath(state))
   const owner = state as AuthState & { gym: Gym }
   touchLastActive(owner.gym.id)
-  return owner
+  return { ...owner, support: false }
 }
 
-export async function setupLoader() {
+export async function setupLoader(): Promise<OwnerContext> {
   const state = await getAuthState()
   if (homePath(state) !== '/setup') throw redirect(homePath(state))
   const owner = state as AuthState & { gym: Gym }
   touchLastActive(owner.gym.id)
-  return owner
+  return { ...owner, support: false }
 }
 
 export async function noGymLoader() {

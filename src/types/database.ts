@@ -78,6 +78,148 @@ type AdminActionRow = {
   created_at: string
 }
 
+export type MemberStatus = 'active' | 'expiring' | 'expired' | 'frozen'
+export type Gender = 'male' | 'female' | 'other'
+export type MembershipStatus = 'upcoming' | 'active' | 'expired' | 'cancelled'
+export type InvoiceType = 'membership' | 'admission' | 'pt' | 'product' | 'other'
+export type InvoiceStatus = 'pending' | 'partial' | 'paid' | 'overdue'
+export type LeadSource = 'walk_in' | 'call' | 'instagram' | 'facebook' | 'referral' | 'other'
+export type PlanTag = 'popular' | 'best_value'
+
+type GymOwned = Timestamps & { id: string; gym_id: string; created_by: string | null }
+
+type TrainerRow = GymOwned & {
+  name: string
+  phone: string | null
+  salary: number
+  commission_pct: number
+  active: boolean
+}
+
+type PlanRow = GymOwned & {
+  name: string
+  duration_days: number
+  price: number
+  admission_fee: number
+  perks: string[]
+  tag: PlanTag | null
+  freeze_max_days: number
+  active: boolean
+  sort: number
+}
+
+type MemberRow = GymOwned & {
+  member_code: string
+  full_name: string
+  phone: string | null
+  gender: Gender | null
+  dob: string | null
+  cnic: string | null
+  photo_url: string | null
+  emergency_contact: string | null
+  goal: string | null
+  health_notes: string | null
+  notes: string | null
+  trainer_id: string | null
+  join_date: string
+  status: MemberStatus
+  is_inactive: boolean
+  last_checkin_at: string | null
+  last_checkin_date: string | null
+  streak: number
+  source: LeadSource | null
+  referred_by: string | null
+  card_token: string
+  active: boolean
+}
+
+type MembershipRow = GymOwned & {
+  member_id: string
+  plan_id: string
+  start_date: string
+  end_date: string
+  price: number
+  discount: number
+  discount_reason: string | null
+  status: MembershipStatus
+}
+
+type FreezeRow = GymOwned & {
+  membership_id: string
+  from_date: string
+  to_date: string
+  reason: string | null
+}
+
+type InvoiceRow = GymOwned & {
+  member_id: string
+  membership_id: string | null
+  type: InvoiceType
+  description: string | null
+  amount_due: number
+  due_date: string
+  balance: number
+  status: InvoiceStatus
+}
+
+type PaymentRow = GymOwned & {
+  member_id: string
+  invoice_id: string | null
+  amount: number
+  method: PaymentMethod
+  paid_at: string
+  receipt_no: string
+  screenshot_url: string | null
+  note: string | null
+  voided: boolean
+  void_reason: string | null
+  voided_at: string | null
+  voided_by: string | null
+}
+
+type CheckinRow = GymOwned & {
+  member_id: string
+  checked_at: string
+  checkin_date: string
+  source: 'qr' | 'manual' | 'offline_sync'
+}
+
+type MessageTemplateRow = GymOwned & { key: string; language: 'en' | 'ur'; body: string }
+
+export type MemberStatusRow = {
+  id: string
+  gym_id: string
+  member_code: string
+  full_name: string
+  phone: string | null
+  photo_url: string | null
+  gender: Gender | null
+  status: MemberStatus
+  is_inactive: boolean
+  streak: number
+  last_checkin_at: string | null
+  join_date: string
+  trainer_id: string | null
+  active: boolean
+  membership_id: string | null
+  plan_name: string | null
+  start_date: string | null
+  end_date: string | null
+  days_left: number | null
+  dues: number
+}
+
+/** Insert shape for a gym table: server fills ids, timestamps, gym defaults. */
+type InsertOf<R, Required extends keyof R> = Pick<R, Required> &
+  Partial<Omit<R, Required | 'id' | 'created_at' | 'updated_at' | 'created_by'>> & { id?: string }
+
+type GymTable<R, Required extends keyof R, Updatable extends keyof R = never> = {
+  Row: R
+  Insert: [Updatable] extends [never] ? never : InsertOf<R, Required>
+  Update: [Updatable] extends [never] ? never : Partial<Pick<R, Updatable>>
+  Relationships: []
+}
+
 export type AdminGymRow = {
   id: string
   name: string
@@ -136,6 +278,52 @@ export type Database = {
         >
         Relationships: []
       }
+      trainers: GymTable<
+        TrainerRow,
+        'gym_id' | 'name',
+        'name' | 'phone' | 'salary' | 'commission_pct' | 'active'
+      >
+      plans: GymTable<
+        PlanRow,
+        'gym_id' | 'name' | 'duration_days' | 'price',
+        | 'name'
+        | 'duration_days'
+        | 'price'
+        | 'admission_fee'
+        | 'perks'
+        | 'tag'
+        | 'freeze_max_days'
+        | 'active'
+        | 'sort'
+      >
+      members: GymTable<
+        MemberRow,
+        'gym_id' | 'full_name',
+        | 'full_name'
+        | 'phone'
+        | 'gender'
+        | 'dob'
+        | 'cnic'
+        | 'photo_url'
+        | 'emergency_contact'
+        | 'goal'
+        | 'health_notes'
+        | 'notes'
+        | 'trainer_id'
+        | 'join_date'
+        | 'source'
+        | 'active'
+      >
+      memberships: GymTable<MembershipRow, never>
+      freezes: GymTable<FreezeRow, never>
+      invoices: GymTable<InvoiceRow, never>
+      payments: GymTable<PaymentRow, never>
+      checkins: GymTable<CheckinRow, never>
+      message_templates: GymTable<
+        MessageTemplateRow,
+        'gym_id' | 'key' | 'language' | 'body',
+        'body'
+      >
       platform_payments: {
         Row: PlatformPaymentRow
         Insert: never
@@ -149,9 +337,56 @@ export type Database = {
         Relationships: []
       }
     }
-    Views: { [_ in never]: never }
+    Views: {
+      v_member_status: { Row: MemberStatusRow; Relationships: [] }
+    }
     Functions: {
       is_super_admin: { Args: never; Returns: boolean }
+      rpc_add_member: {
+        Args: {
+          p_id: string
+          p_member: Json
+          p_plan_id?: string | null
+          p_start_date?: string | null
+          p_discount?: number
+          p_discount_reason?: string | null
+          p_admission_fee?: number
+          p_payment_amount?: number
+          p_payment_method?: PaymentMethod
+        }
+        Returns: Json
+      }
+      rpc_import_members: { Args: { p_rows: Json }; Returns: Json }
+      rpc_change_plan: {
+        Args: {
+          p_membership_id: string
+          p_plan_id: string
+          p_start_date?: string | null
+          p_discount?: number
+          p_discount_reason?: string | null
+        }
+        Returns: Json
+      }
+      rpc_add_membership: {
+        Args: {
+          p_member_id: string
+          p_plan_id: string
+          p_start_date?: string | null
+          p_price?: number | null
+          p_discount?: number
+          p_discount_reason?: string | null
+          p_admission_fee?: number
+          p_id?: string | null
+        }
+        Returns: Json
+      }
+      rpc_freeze: {
+        Args: { p_membership_id: string; p_from: string; p_to: string; p_reason?: string | null }
+        Returns: FreezeRow
+      }
+      rpc_unfreeze: { Args: { p_freeze_id: string }; Returns: Json }
+      rpc_regenerate_card_token: { Args: { p_member_id: string }; Returns: string }
+      admin_support_view: { Args: { p_gym_id: string }; Returns: undefined }
       rpc_password_changed: { Args: never; Returns: undefined }
       admin_list_gyms: { Args: never; Returns: AdminGymRow[] }
       admin_platform_stats: { Args: never; Returns: Json }
@@ -193,6 +428,8 @@ export type Database = {
       gym_status: GymStatus
       plan_tier: PlanTier
       payment_method: PaymentMethod
+      member_status: MemberStatus
+      gender: Gender
     }
     CompositeTypes: { [_ in never]: never }
   }
@@ -200,3 +437,6 @@ export type Database = {
 
 export type Tables<T extends keyof Database['public']['Tables']> =
   Database['public']['Tables'][T]['Row']
+
+export type Views<T extends keyof Database['public']['Views']> =
+  Database['public']['Views'][T]['Row']

@@ -53,7 +53,7 @@ npm run db:types
 `db:types` writes `src/types/database.ts`.
 
 **No CLI?** Open **SQL Editor** and run each file of `supabase/migrations/` in
-order (0100 → 0800 …), one at a time. Do not run `seed.sql` on the hosted project
+order (0100 → 1100 …), one at a time. Do not run `seed.sql` on the hosted project
 (it is for a local Docker stack only). New phases add new files: run only the new
 ones, never a file again.
 

@@ -683,6 +683,220 @@ async function main() {
     )
   })
 
+  console.log('Members (Phase 4)')
+  const newMemberId = '7d4f2a1e-1111-4c4c-9a9a-000000000001'
+  await test('add member: membership + admission + split first payment', async () => {
+    const r = await as('authenticated', ownerA, () =>
+      one<{ r: { member_id: string; receipts: string[]; balance: number; replayed: boolean } }>(
+        `select public.rpc_add_member($1, $2::jsonb, $3, null, 0, null, 1000, 2500, 'jazzcash') r`,
+        [
+          newMemberId,
+          JSON.stringify({ full_name: 'Sana Iqbal', phone: '+923211234567' }),
+          monthlyA,
+        ],
+      ),
+    )
+    assert.equal(r.r.member_id, newMemberId)
+    assert.equal(r.r.receipts.length, 2) // admission 1000 + 1500 towards the 3000 membership
+    assert.equal(Number(r.r.balance), 1500)
+    const m = await one<{ status: string }>(`select status from public.members where id = $1`, [
+      newMemberId,
+    ])
+    assert.equal(m.status, 'active')
+  })
+  await test('add member is idempotent on the client id', async () => {
+    const r = await as('authenticated', ownerA, () =>
+      one<{ r: { replayed: boolean } }>(`select public.rpc_add_member($1, $2::jsonb, $3) r`, [
+        newMemberId,
+        JSON.stringify({ full_name: 'Sana Iqbal' }),
+        monthlyA,
+      ]),
+    )
+    assert.equal(r.r.replayed, true)
+    const n = await one<{ n: string }>(
+      `select count(*) n from public.memberships where member_id = $1`,
+      [newMemberId],
+    )
+    assert.equal(Number(n.n), 1)
+  })
+  await test('add member refuses another gym’s plan and overpayment', async () => {
+    await as('authenticated', ownerB, () =>
+      fails(
+        `select public.rpc_add_member(gen_random_uuid(), '{"full_name":"X"}'::jsonb, $1)`,
+        [monthlyA],
+        /plan_not_found/,
+      ),
+    )
+    await as('authenticated', ownerB, () =>
+      fails(
+        `select public.rpc_add_member(gen_random_uuid(), '{"full_name":"X"}'::jsonb, $1, null, 0, null, 0, 9999)`,
+        [monthlyB],
+        /amount_exceeds_balance/,
+      ),
+    )
+    // the failed call rolled back completely
+    const n = await one<{ n: string }>(
+      `select count(*) n from public.members where gym_id = $1 and full_name = 'X'`,
+      [gymB],
+    )
+    assert.equal(Number(n.n), 0)
+  })
+  await test('read-only gym cannot add members', async () => {
+    await db.query(
+      `update public.gyms set status = 'read_only', subscription_end = public.today_pk() - 1 where id = $1`,
+      [gymC],
+    )
+    await as('authenticated', ownerC, () =>
+      fails(
+        `select public.rpc_add_member(gen_random_uuid(), '{"full_name":"Y"}'::jsonb)`,
+        [],
+        /gym_read_only/,
+      ),
+    )
+  })
+  await test('import: register members with current end dates and opening dues', async () => {
+    const day = async (offset: number) =>
+      (await one<{ d: string }>(`select (public.today_pk() + $1::int)::text d`, [offset])).d
+    const input = [
+      {
+        full_name: 'Imported One',
+        phone: '+923331112223',
+        plan_id: monthlyA,
+        end_date: await day(10),
+      },
+      { full_name: 'Imported Two', plan_id: monthlyA, end_date: await day(-5), dues: 700 },
+      { full_name: 'Imported Three', gender: 'female', join_date: '2025-03-01' },
+    ]
+    const r = await as('authenticated', ownerA, () =>
+      one<{ r: { imported: number; with_plan: number; with_dues: number } }>(
+        `select public.rpc_import_members($1::jsonb) r`,
+        [JSON.stringify(input)],
+      ),
+    )
+    assert.deepEqual(r.r, { imported: 3, with_plan: 2, with_dues: 1 })
+    const st = await rows<{ full_name: string; status: string; dues: string }>(
+      `select full_name, status, dues from public.v_member_status where full_name like 'Imported%' order by full_name`,
+    )
+    assert.deepEqual(
+      st.map((s) => [s.status, Number(s.dues)]),
+      [
+        ['active', 0], // One: ends in 10 days
+        ['expired', 0], // Three: no plan
+        ['expired', 700], // Two: ended 5 days ago, owes 700
+      ],
+    )
+    // no invoices for already-paid register memberships
+    const inv = await one<{ n: string }>(
+      `select count(*) n from public.invoices i join public.members m on m.id = i.member_id
+        where m.full_name like 'Imported%' and i.type = 'membership'`,
+    )
+    assert.equal(Number(inv.n), 0)
+    // an old join date does not make a just-imported member "inactive" (1100)
+    await rows(
+      `update public.members set join_date = '2025-03-01' where full_name = 'Imported One'`,
+    )
+    await rows(
+      `select public.refresh_member_status(id) from public.members where full_name = 'Imported One'`,
+    )
+    const flag = await one<{ is_inactive: boolean }>(
+      `select is_inactive from public.members where full_name = 'Imported One'`,
+    )
+    assert.equal(flag.is_inactive, false)
+    // ...but it does once the member has been in Gymery for inactive_days without a check-in
+    await rows(
+      `update public.members set created_at = now() - interval '30 days' where full_name = 'Imported One'`,
+    )
+    await rows(
+      `select public.refresh_member_status(id) from public.members where full_name = 'Imported One'`,
+    )
+    const flag2 = await one<{ is_inactive: boolean }>(
+      `select is_inactive from public.members where full_name = 'Imported One'`,
+    )
+    assert.equal(flag2.is_inactive, true)
+  })
+  await test('import refuses another gym’s plan (all-or-nothing)', async () => {
+    await as('authenticated', ownerB, () =>
+      fails(
+        `select public.rpc_import_members($1::jsonb)`,
+        [
+          JSON.stringify([
+            { full_name: 'Z1' },
+            { full_name: 'Z2', plan_id: monthlyA, end_date: '2030-01-01' },
+          ]),
+        ],
+        /plan_not_found/,
+      ),
+    )
+    const n = await one<{ n: string }>(
+      `select count(*) n from public.members where full_name like 'Z_'`,
+    )
+    assert.equal(Number(n.n), 0)
+  })
+  await test('change plan only while nothing is paid', async () => {
+    const quarterlyA = await planOf(gymA, 'Quarterly')
+    const fresh = await as('authenticated', ownerA, () =>
+      one<{ r: { member_id: string; membership: { membership_id: string } } }>(
+        `select public.rpc_add_member(gen_random_uuid(), '{"full_name":"Plan Fix"}'::jsonb, $1) r`,
+        [monthlyA],
+      ),
+    )
+    const msId = fresh.r.membership.membership_id
+    const r = await as('authenticated', ownerA, () =>
+      one<{ r: { start_date: string; end_date: string } }>(
+        `select public.rpc_change_plan($1, $2) r`,
+        [msId, quarterlyA],
+      ),
+    )
+    const days = await one<{ d: number }>(`select ($1::date - $2::date + 1) d`, [
+      r.r.end_date,
+      r.r.start_date,
+    ])
+    assert.equal(days.d, 90)
+    const inv = await one<{ amount_due: string }>(
+      `select amount_due from public.invoices where membership_id = $1`,
+      [msId],
+    )
+    assert.equal(Number(inv.amount_due), 8000)
+    // Sana's membership has payments → refused
+    const paid = await one<{ id: string }>(
+      `select id from public.memberships where member_id = $1`,
+      [newMemberId],
+    )
+    await as('authenticated', ownerA, () =>
+      fails(
+        `select public.rpc_change_plan($1, $2)`,
+        [paid.id, quarterlyA],
+        /membership_has_payments/,
+      ),
+    )
+    // an imported (already paid) membership gets no dues when its plan is fixed (1100)
+    const imp = await one<{ id: string }>(
+      `select ms.id from public.memberships ms join public.members m on m.id = ms.member_id
+        where m.full_name = 'Imported One'`,
+    )
+    await as('authenticated', ownerA, () =>
+      db.query(`select public.rpc_change_plan($1, $2)`, [imp.id, quarterlyA]),
+    )
+    const impInv = await one<{ n: string }>(
+      `select count(*) n from public.invoices where membership_id = $1`,
+      [imp.id],
+    )
+    assert.equal(Number(impInv.n), 0)
+  })
+  await test('support view is logged; owners cannot call it', async () => {
+    await as('authenticated', superId, () =>
+      db.query(`select public.admin_support_view($1)`, [gymA]),
+    )
+    const n = await one<{ n: string }>(
+      `select count(*) n from public.admin_actions where gym_id = $1 and action = 'support_view'`,
+      [gymA],
+    )
+    assert.equal(Number(n.n), 1)
+    await as('authenticated', ownerA, () =>
+      fails(`select public.admin_support_view($1)`, [gymA], /super_admin_only/),
+    )
+  })
+
   await test('daily jobs run cleanly', async () => {
     await db.query(`select public.mark_overdue_invoices()`)
     await db.query(`select public.refresh_all_member_statuses()`)

@@ -46,15 +46,57 @@ export const router = createBrowserRouter([
     lazy: () => import('@/features/auth/SignedInPages').then((m) => ({ Component: m.NoGymPage })),
   },
   {
+    id: 'setup',
     path: '/setup',
     loader: async () => (await session()).setupLoader(),
-    lazy: () => import('@/features/auth/SignedInPages').then((m) => ({ Component: m.SetupPage })),
+    lazy: () => import('@/features/setup/SetupPage').then((m) => ({ Component: m.default })),
   },
+
+  // ---- owner app (§7.2)
   {
+    id: 'app',
     path: '/app',
     loader: async () => (await session()).ownerLoader(),
-    lazy: () =>
-      import('@/features/auth/SignedInPages').then((m) => ({ Component: m.OwnerHomePage })),
+    lazy: () => import('@/components/layout/AppShell').then((m) => ({ Component: m.default })),
+    children: [
+      {
+        index: true,
+        lazy: () => import('@/features/home/HomePage').then((m) => ({ Component: m.default })),
+      },
+      {
+        path: 'members',
+        lazy: () =>
+          import('@/features/members/MembersPage').then((m) => ({ Component: m.default })),
+      },
+      {
+        path: 'members/new',
+        lazy: () =>
+          import('@/features/members/AddMemberPage').then((m) => ({ Component: m.default })),
+      },
+      {
+        path: 'members/:memberId',
+        lazy: () =>
+          import('@/features/members/MemberProfilePage').then((m) => ({ Component: m.default })),
+      },
+      {
+        path: 'members/:memberId/edit',
+        lazy: () =>
+          import('@/features/members/EditMemberPage').then((m) => ({ Component: m.default })),
+      },
+      {
+        path: 'plans',
+        lazy: () => import('@/features/plans/PlansPage').then((m) => ({ Component: m.default })),
+      },
+      {
+        path: 'insights',
+        lazy: () =>
+          import('@/features/settings/MorePage').then((m) => ({ Component: m.InsightsPage })),
+      },
+      {
+        path: 'more',
+        lazy: () => import('@/features/settings/MorePage').then((m) => ({ Component: m.default })),
+      },
+    ],
   },
 
   // ---- super admin

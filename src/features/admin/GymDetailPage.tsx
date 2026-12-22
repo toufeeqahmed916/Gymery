@@ -1,7 +1,9 @@
+import { startSupport } from '@/features/auth/session'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { addDays, format, parseISO } from 'date-fns'
 import {
   Download,
+  Eye,
   KeyRound,
   Pause,
   Pencil,
@@ -413,6 +415,21 @@ function ActionsCard({ gym }: { gym: AdminGymRow }) {
   const [credentials, setCredentials] = useState<Credentials | null>(null)
   const [exporting, setExporting] = useState(false)
   const suspended = gym.status === 'suspended'
+  const navigate = useNavigate()
+  const [opening, setOpening] = useState(false)
+
+  // Support mode (§7.3): view the gym as its owner, read-only, logged.
+  const openSupport = async () => {
+    setOpening(true)
+    try {
+      await startSupport(gym.id)
+      await navigate('/app')
+    } catch (err) {
+      console.error(err)
+      toast.error(errorMessage(err))
+      setOpening(false)
+    }
+  }
 
   const runConfirm = async () => {
     try {
@@ -468,6 +485,11 @@ function ActionsCard({ gym }: { gym: AdminGymRow }) {
   return (
     <Card className="flex flex-col gap-3">
       <SectionHeader title={t('admin.detail.actions')} />
+      <Button size="lg" block disabled={opening} onClick={() => void openSupport()}>
+        <Eye size={18} aria-hidden="true" />
+        {t('admin.detail.support')}
+      </Button>
+      <p className="-mt-1 text-caption text-ink-3">{t('admin.detail.supportHint')}</p>
       <Button variant="secondary" size="lg" block onClick={() => setConfirm('reset')}>
         <KeyRound size={18} aria-hidden="true" />
         {t('admin.detail.resetPassword')}

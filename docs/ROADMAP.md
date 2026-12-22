@@ -93,8 +93,13 @@ HeroCard, StatTile, SegmentedControl, AmountDisplay, TrendChart, CategoryBar, Ri
 - Plans screen (CRUD, tags, active toggle).
 - Members list (search, filter pills, sort), profile, add/edit (PK phone format), memberships, freeze/unfreeze, card-token regenerate, deactivate, welcome message on WhatsApp.
 - App shell: BottomNav (Home · Members · + · Insights · More), "+" action sheet, desktop sidebar.
+- Support mode: super admin opens a gym as its owner from the gym detail page (logged in `admin_actions`, writes hidden).
 
-**Your steps (expected):** any new migration → `npm run db:push` + `npm run db:types`; test import with a real Excel/CSV of your members; commit + push.
+**Your steps:**
+
+1. SQL Editor → run `supabase/migrations/20261222001000_members.sql` and `20261222001100_member_fixes.sql` (one query each), then `notify pgrst, 'reload schema';`.
+2. Test the import with a real Excel/CSV of your members.
+3. Commit + push.
 
 ## Phase 5 — Fees & payments
 
