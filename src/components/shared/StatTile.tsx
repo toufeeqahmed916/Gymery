@@ -41,7 +41,7 @@ export function StatTile({
             ) : (
               <ArrowDownRight size={14} aria-hidden="true" />
             )}
-            {delta.text}
+            <bdi>{delta.text}</bdi>
           </span>
         )}
       </div>

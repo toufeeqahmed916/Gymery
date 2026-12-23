@@ -196,7 +196,7 @@ export default function AddMemberPage() {
           )}
           {members.data && members.data.length > 0 && (
             <SelectField
-              label={`${t('members.form.referredBy')} (${t('common.optional')})`}
+              label={t('members.form.referredBy')}
               value={referredBy}
               onChange={(e) => setReferredBy(e.target.value)}
             >

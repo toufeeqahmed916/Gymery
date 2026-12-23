@@ -195,7 +195,7 @@ export function MemberMoreDetails({
   }
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
         <Field
           label={t('members.form.dob')}
           type="date"

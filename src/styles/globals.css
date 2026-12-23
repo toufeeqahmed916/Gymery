@@ -17,12 +17,12 @@
   --border: #ece5ee;
   --ink: #1d1020;
   --ink-2: #4f4153;
-  --ink-3: #8d8191;
+  --ink-3: #716475;
 
   /* Status — calm tones, always shown as icon + text (never a coloured pill) */
-  --success: #2e7d4f;
+  --success: #2a7549;
   --success-soft: #eaf4ee;
-  --warning: #b26a00;
+  --warning: #965800;
   --warning-soft: #fbf1e3;
   --danger: #c0392b;
   --danger-soft: #fbecea;
@@ -239,10 +239,10 @@
   background-image: var(--gradient-hero-glow-2), var(--gradient-dark-hero);
 }
 
-/* Numbers: always LTR + tabular */
+/* Numbers: LTR + tabular. "plaintext" lets an Urdu sentence with a number in it stay RTL. */
 @utility num {
   direction: ltr;
-  unicode-bidi: isolate;
+  unicode-bidi: plaintext;
   font-variant-numeric: tabular-nums;
 }
 
@@ -435,6 +435,31 @@
     --text-micro--line-height: 15.4px;
   }
 
+  /* A name or number in the other script keeps its own reading direction,
+     but lines up with the text around it instead of jumping to the far side. */
+  [dir='auto'],
+  .num {
+    text-align: -webkit-match-parent;
+    text-align: match-parent;
+  }
+
+  /* Typed text follows its own script; the Urdu placeholder stays on the right. */
+  html[dir='rtl'] input:not([dir]),
+  html[dir='rtl'] textarea:not([dir]) {
+    unicode-bidi: plaintext;
+    text-align: right;
+  }
+
+  /* Browsers let a fieldset grow past its card; keep long names inside. */
+  fieldset {
+    min-width: 0;
+  }
+
+  /* The full year must fit in half-width date fields on small phones. */
+  input[type='date']::-webkit-calendar-picker-indicator {
+    margin-inline-start: 0;
+  }
+
   :focus-visible {
     outline: 2px solid var(--color-brand-400);
     outline-offset: 2px;
@@ -454,11 +479,11 @@
 
 /* Numbers inside Urdu screens keep Latin fonts (unlayered so it beats font-* utilities) */
 html[lang='ur'] .num {
-  font-family: var(--font-latin);
+  font-family: 'Plus Jakarta Sans Variable', var(--font-urdu);
 }
 html[lang='ur'] .num.font-display,
 html[lang='ur'] .num.font-brand {
-  font-family: var(--font-brand);
+  font-family: 'Bricolage Grotesque Variable', var(--font-urdu);
 }
 
 /* Nastaliq dots reach far above/below the line box; truncate (overflow hidden) would clip them.

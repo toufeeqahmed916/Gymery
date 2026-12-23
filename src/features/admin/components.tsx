@@ -60,6 +60,7 @@ export function CredentialsSheet({
       url: loginUrl,
       email: credentials.email,
       password: credentials.temp_password,
+      interpolation: { escapeValue: false }, // copied by the owner: no invisible marks
     },
   )
 

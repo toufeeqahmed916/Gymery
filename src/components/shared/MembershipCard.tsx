@@ -38,7 +38,7 @@ export function MembershipCard({
       <div className="flex items-center gap-4">
         <ProgressRing
           value={Math.max(daysLeft, 0) / totalDays}
-          size={76}
+          size={84}
           stroke={7}
           color={ringColor}
         >
@@ -54,7 +54,9 @@ export function MembershipCard({
             <Dumbbell size={14} aria-hidden="true" />
             {t('membership.currentPlan')}
           </div>
-          <p className="truncate text-title text-ink">{planName}</p>
+          <p dir="auto" className="truncate text-title text-ink">
+            {planName}
+          </p>
           <p className="text-caption text-ink-2">
             {t('membership.validTill', { date: formatDate(endDate, 'd MMM yyyy') })}
           </p>

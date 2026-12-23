@@ -28,6 +28,7 @@ import { useMembers, usePhotoUrls } from '@/features/members/api'
 import { PaymentDetailSheet } from '@/features/payments/PaymentDetailSheet'
 import { cn } from '@/lib/cn'
 import {
+  dotJoin,
   formatCompactRs,
   formatDate,
   formatNumber,
@@ -266,10 +267,10 @@ export default function HomePage() {
                   <TransactionRow
                     name={name}
                     title={name}
-                    subline={`${p.receipt_no} · ${formatDate(p.paid_at, 'd MMM, h:mm a')}`}
+                    subline={dotJoin(p.receipt_no, formatDate(p.paid_at, 'd MMM, h:mm a'))}
                     amount={p.amount}
                     meta={p.voided ? t('payments.voided') : t(`fee.methods.${p.method}`)}
-                    className={cn(p.voided && 'opacity-60')}
+                    className={cn(p.voided && '[&_p.num]:text-ink-3 [&_p.num]:line-through')}
                   />
                 </button>
               </li>

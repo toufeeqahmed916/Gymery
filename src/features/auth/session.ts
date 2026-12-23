@@ -1,6 +1,6 @@
 import { queryOptions } from '@tanstack/react-query'
 import { redirect } from 'react-router'
-import i18n, { LANGUAGES, type Language } from '@/lib/i18n'
+import i18n, { hasSavedLanguage, LANGUAGES, type Language } from '@/lib/i18n'
 import { SESSION_KEY, wipeCache } from '@/lib/persist'
 import { queryClient } from '@/lib/query-client'
 import { supabase } from '@/lib/supabase'
@@ -30,6 +30,10 @@ async function loadAuthState(): Promise<AuthState | null> {
   ])
   if (profileRes.error) throw profileRes.error
   if (gymRes.error) throw gymRes.error
+
+  // A new phone opens in the language this owner used before; a choice made here wins.
+  if (!hasSavedLanguage() && profileRes.data.language !== i18n.language)
+    await i18n.changeLanguage(profileRes.data.language)
 
   return { userId: user.id, email: user.email ?? '', profile: profileRes.data, gym: gymRes.data }
 }
@@ -86,10 +90,18 @@ i18n.on('languageChanged', (lang) => {
   const state = queryClient.getQueryData<AuthState | null>(authKeys.state)
   if (!state || state.profile.language === lang) return
   if (!(LANGUAGES as readonly string[]).includes(lang)) return
-  void supabase
+  queryClient.setQueryData<AuthState>(authKeys.state, {
+    ...state,
+    profile: { ...state.profile, language: lang as Language },
+  })
+  // `.then` is what sends it: a Supabase query does nothing until it is awaited.
+  supabase
     .from('profiles')
     .update({ language: lang as Language })
     .eq('id', state.userId)
+    .then(({ error }) => {
+      if (error) console.warn('language not saved', error)
+    })
 })
 
 export async function signOut() {

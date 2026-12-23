@@ -4,7 +4,7 @@ import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/cn'
 import { readBlocks } from '@/lib/blocks'
-import { formatDate } from '@/lib/format'
+import { dotJoin, formatDate } from '@/lib/format'
 import type { MemberCard } from './api'
 
 /** Member card phase 2 (§7.4): streak, attendance, workout, diet, progress, PT left. */
@@ -85,11 +85,11 @@ function StreakCard({ card, today }: { card: MemberCard; today: string }) {
               className={cn(
                 'flex aspect-square items-center justify-center rounded-lg text-[11px] font-semibold num',
                 went
-                  ? 'bg-accent-strong text-white'
+                  ? 'bg-accent-strong text-white dark:text-brand-900'
                   : isOff
                     ? 'border border-dashed border-border text-ink-3'
                     : future
-                      ? 'text-ink-3/50'
+                      ? 'text-ink-3'
                       : 'bg-surface-2 text-ink-3',
                 key === today && 'ring-2 ring-brand-400',
               )}
@@ -164,7 +164,9 @@ function Workout({ plan }: { plan: NonNullable<MemberCard['workout']> }) {
               onClick={() => setOpen(i)}
               className={cn(
                 'min-h-9 shrink-0 rounded-full px-3.5 text-caption font-semibold',
-                open === i ? 'bg-accent-strong text-white' : 'bg-surface-2 text-ink-2',
+                open === i
+                  ? 'bg-accent-strong text-white dark:text-brand-900'
+                  : 'bg-surface-2 text-ink-2',
               )}
             >
               {d.title || t('plansTab.dayN', { n: i + 1 })}
@@ -218,7 +220,7 @@ function Diet({ plan }: { plan: NonNullable<MemberCard['diet']> }) {
               {m.title}
             </p>
             <p dir="auto" className="text-body text-ink-2">
-              {m.items.join(' · ')}
+              {dotJoin(...m.items)}
             </p>
           </div>
         ))}
@@ -291,12 +293,10 @@ function Progress({ rows }: { rows: NonNullable<MemberCard['progress']> }) {
       )}
       {latest && (latest.body_fat !== null || latest.waist !== null) && (
         <p className="mt-2 text-caption text-ink-3 num">
-          {[
+          {dotJoin(
             latest.body_fat !== null && `${t('measure.fields.body_fat')} ${latest.body_fat}`,
             latest.waist !== null && `${t('measure.fields.waist')} ${latest.waist}`,
-          ]
-            .filter(Boolean)
-            .join(' · ')}
+          )}
         </p>
       )}
     </Box>

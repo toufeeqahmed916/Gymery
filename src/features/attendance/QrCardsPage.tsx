@@ -224,12 +224,12 @@ export const QrCard = forwardRef<
             <QrCode size={48} className="text-[#CFC3D2]" aria-hidden="true" />
           )}
         </div>
-        <p className="text-micro tracking-[0.04em] text-[#8D8191] uppercase">{t('qr.code')}</p>
+        <p className="text-micro tracking-[0.04em] text-[#716475] uppercase">{t('qr.code')}</p>
         <p className="-mt-1 font-display text-h1 tracking-[0.08em] text-[#35063E]">
           {member.member_code}
         </p>
         <p className="text-caption text-[#4F4153]">{t('qr.scan')}</p>
-        <p className="text-[10px] text-[#8D8191]">{t('app.poweredBy')}</p>
+        <p className="text-[10px] text-[#716475]">{t('app.poweredBy')}</p>
       </div>
     </div>
   )

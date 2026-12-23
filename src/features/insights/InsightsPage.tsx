@@ -130,7 +130,7 @@ function Delta({ now, before, invert = false }: { now: number; before: number; i
       )}
     >
       <Icon size={14} aria-hidden="true" />
-      {t('insights.vsPrevious', { value: `${Math.abs(pct)}%` })}
+      <bdi>{t('insights.vsPrevious', { value: `${Math.abs(pct)}%` })}</bdi>
     </span>
   )
 }
@@ -206,7 +206,7 @@ function InsightsBody({
   ]
 
   return (
-    <div className="grid gap-4 lg:grid-cols-12">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
       <Card className="flex flex-col gap-3 lg:col-span-8">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>

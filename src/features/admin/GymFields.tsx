@@ -71,7 +71,7 @@ export function GymFields({
             onChange: () => setSlugTouched(true),
           })}
         />
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label={t('admin.form.city')} error={err('city')} {...register('city')} />
           <Field
             label={t('admin.form.gymPhone')}
@@ -94,7 +94,7 @@ export function GymFields({
           error={err('owner_name')}
           {...register('owner_name')}
         />
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field
             label={t('admin.form.ownerEmail')}
             type="email"

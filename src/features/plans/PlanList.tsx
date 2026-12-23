@@ -11,7 +11,7 @@ import { Switch } from '@/components/ui/switch'
 import { FormError } from '@/features/auth/AuthShell'
 import { cn } from '@/lib/cn'
 import { errorMessage } from '@/lib/errors'
-import { formatRs } from '@/lib/format'
+import { dotJoin, formatRs } from '@/lib/format'
 import { useDeletePlan, usePlans, useSavePlan, useSetPlanActive, type Plan } from './api'
 import { useDurationLabel } from './duration'
 import {
@@ -37,16 +37,19 @@ export function PlanList({ gymId, readOnly }: { gymId: string; readOnly: boolean
 
   return (
     <div className="flex flex-col gap-3">
-      <ul className="grid gap-3 md:grid-cols-2">
+      <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
         {plans.data.map((p) => (
           <li
             key={p.id}
-            className={cn('flex flex-col gap-3 rounded-card bg-surface p-4 shadow-card')}
+            className={cn(
+              'flex min-w-0 flex-col gap-3 rounded-card p-4',
+              p.active ? 'bg-surface shadow-card' : 'bg-surface-2',
+            )}
           >
-            <div className={cn('flex flex-col gap-3', !p.active && 'opacity-60')}>
+            <div className={'flex flex-col gap-3'}>
               <div className="flex items-start gap-3">
                 <div className="min-w-0 flex-1">
-                  <p dir="auto" className="truncate text-title text-ink rtl:text-end">
+                  <p dir="auto" className="truncate text-title text-ink">
                     {p.name}
                   </p>
                   <p className="text-caption text-ink-3">
@@ -74,7 +77,7 @@ export function PlanList({ gymId, readOnly }: { gymId: string; readOnly: boolean
               </div>
               {p.perks.length > 0 && (
                 <p dir="auto" className="text-caption text-ink-3">
-                  {p.perks.join(' · ')}
+                  {dotJoin(...p.perks)}
                 </p>
               )}
             </div>

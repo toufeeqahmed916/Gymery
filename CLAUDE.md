@@ -219,7 +219,7 @@ Define as CSS variables in `globals.css` and map to Tailwind. Support **light** 
 | `border` | `#ECE5EE` | Card borders, dividers |
 | `ink` | `#1D1020` | Primary text |
 | `ink-2` | `#4F4153` | Secondary text |
-| `ink-3` | `#8D8191` | Captions, placeholders ("muted") |
+| `ink-3` | `#716475` | Captions, placeholders ("muted") |
 
 **Neutrals — dark**
 
@@ -237,8 +237,8 @@ Define as CSS variables in `globals.css` and map to Tailwind. Support **light** 
 
 | Status | Light | Dark | Use |
 | --- | --- | --- | --- |
-| `success` | `#2E7D4F` | `#5FBF8A` | Paid, Active, Checked in |
-| `warning` | `#B26A00` | `#E0A64B` | Expiring, Partial, Due today |
+| `success` | `#2A7549` | `#5FBF8A` | Paid, Active, Checked in |
+| `warning` | `#965800` | `#E0A64B` | Expiring, Partial, Due today |
 | `danger` | `#C0392B` | `#F08A80` | Overdue, Expired, Inactive |
 | `info` | `#5B6B9A` | `#9AAAD6` | Frozen, Trial, Lead |
 
@@ -293,6 +293,7 @@ Like Estatery's `brandContext`: the logged-in gym's **name and logo** appear in 
 - Language toggle (EN / اردو) on sign-in, get-access and settings; saved per user.
 - `dir="rtl"` on `<html>` for Urdu; use Tailwind logical properties (`ps-`, `pe-`, `ms-`, `me-`, `start`, `end`). Charts and numbers stay LTR.
 - All strings via i18next keys; no hard-coded text.
+- Mixed-script text: names use `dir="auto"`, joined parts use `dotJoin()` (never `.join(' · ')`), and `t()` isolates Latin values by itself. For texts that are copied or sent, pass `interpolation: { escapeValue: false }`.
 
 ### 6.8 Accessibility
 Contrast AA, focus rings (2px brand-400 offset 2), labels on all inputs, status never by colour only, tap targets ≥ 44px.
@@ -445,6 +446,9 @@ Core tables:
 - Writes denied when `gyms.status <> 'active'` (read-only/suspended).
 - Super admin bypass via `profiles.is_super_admin` (checked in a security-definer helper).
 - `anon` role has **no** table or RPC access at all.
+- The demo gym is read-only for its login (`gym_can_write` excludes `is_demo`); only `npm run demo:setup` fills it.
+- File columns may only point into the gym's own folder (`own_file` checks); `gyms.settings` is checked by `valid_gym_settings`. New settings that the daily jobs cast to numbers must be added there.
+- After any migration run `npm test`: it fails if a table lacks RLS, anon gains access, or a new definer function was not reviewed.
 - The member card page calls the Edge Function **`member-card`** (public, rate-limited) with the token; the function calls `get_member_card(token)` with the service role and returns the data plus short-lived signed URLs for the member photo and receipt images.
 - Storage buckets: `logos` (public read), `member-photos`, `payment-proofs`, `expense-receipts` (private, path `gym_id/...`, owner of that gym only).
 

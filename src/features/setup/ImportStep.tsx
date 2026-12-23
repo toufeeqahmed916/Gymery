@@ -16,7 +16,7 @@ import { Switch } from '@/components/ui/switch'
 import { FormError } from '@/features/auth/AuthShell'
 import type { Plan } from '@/features/plans/api'
 import { errorMessage } from '@/lib/errors'
-import { formatDate, formatPhonePK, formatRs } from '@/lib/format'
+import { dotJoin, formatDate, formatPhonePK, formatRs } from '@/lib/format'
 import { existingPhones, useImportMembers } from './api'
 import {
   IMPORT_FIELDS,
@@ -216,7 +216,7 @@ export function ImportStep({
           <p className="text-caption text-ink-3">
             {t('setup.import.mapBody', { file: fileName, count: sheet.rows.length })}
           </p>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {IMPORT_FIELDS.map((f) => (
               <SelectField
                 key={f}
@@ -368,12 +368,12 @@ function PreviewItem({
             {row.full_name || '—'}
           </p>
           {parts.length > 0 && (
-            <p className="truncate text-caption text-ink-3">{parts.join(' · ')}</p>
+            <p className="truncate text-caption text-ink-3">{dotJoin(...parts)}</p>
           )}
           {notes.length > 0 && (
             <p className="flex items-start gap-1 text-caption text-warning">
               <TriangleAlert size={12} className="mt-0.5 shrink-0" aria-hidden="true" />
-              {notes.join(' · ')}
+              {dotJoin(...notes)}
             </p>
           )}
         </div>

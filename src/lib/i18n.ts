@@ -1,5 +1,6 @@
 import i18n, { type BackendModule } from 'i18next'
 import { initReactI18next } from 'react-i18next'
+import { isolate } from '@/lib/format'
 
 export const LANGUAGES = ['en', 'ur'] as const
 export type Language = (typeof LANGUAGES)[number]
@@ -14,6 +15,9 @@ function initialLanguage(): Language {
   const saved = localStorage.getItem(STORAGE_KEY)
   return isLanguage(saved) ? saved : 'en'
 }
+
+/** False on a phone where nobody has picked a language yet. */
+export const hasSavedLanguage = () => isLanguage(localStorage.getItem(STORAGE_KEY))
 
 /** Keeps <html lang dir> in sync so Tailwind logical props and the Urdu font apply. */
 function applyDocumentLanguage(lang: Language) {
@@ -46,12 +50,16 @@ export const i18nReady = i18n
     lng: lang,
     // Both files have the same keys, so the second language is never fetched as a fallback.
     fallbackLng: false,
-    interpolation: { escapeValue: false },
+    // React already escapes HTML; this only protects dates and names inside Urdu sentences.
+    // Texts that are copied or sent (passwords!) must pass `interpolation: { escapeValue: false }`.
+    interpolation: { escapeValue: true, escape: isolate },
     returnNull: false,
   })
 
 i18n.on('languageChanged', (next) => {
   if (!isLanguage(next)) return
+  // i18next also fires this at start-up; the default is not the owner's choice.
+  if (next === lang && !hasSavedLanguage()) return
   localStorage.setItem(STORAGE_KEY, next)
   applyDocumentLanguage(next)
 })

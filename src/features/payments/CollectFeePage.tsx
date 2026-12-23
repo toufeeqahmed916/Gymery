@@ -406,7 +406,7 @@ function PurposeOption({
     >
       {icon && <span className="text-accent-strong">{icon}</span>}
       <span className="min-w-0 flex-1">
-        <span dir="auto" className="block truncate text-body font-semibold text-ink rtl:text-end">
+        <span dir="auto" className="block truncate text-body font-semibold text-ink">
           {title}
         </span>
         <span className="block truncate text-caption text-ink-3">{subtitle}</span>

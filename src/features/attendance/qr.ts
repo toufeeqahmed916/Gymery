@@ -68,7 +68,7 @@ export async function buildQrPdf(
   const perPage = 8
   const plum = '#35063E'
   const ink = '#1D1020'
-  const muted = '#8D8191'
+  const muted = '#716475'
 
   for (let i = 0; i < members.length; i++) {
     const m = members[i] as QrCardInput

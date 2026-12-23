@@ -96,3 +96,20 @@ export function formatPhonePK(stored: string): string {
   const local = digits.startsWith('92') ? `0${digits.slice(2)}` : digits
   return local.length === 11 ? `${local.slice(0, 4)} ${local.slice(4)}` : local
 }
+
+/**
+ * On Urdu screens, wraps a value that has Latin letters in invisible direction marks so
+ * "23 Dec 2026" or a plan name is not reordered. Links and emails are left untouched.
+ */
+export function isolate(value: string): string {
+  if (typeof document === 'undefined' || document.documentElement.lang !== 'ur') return value
+  if (!/[A-Za-z]/.test(value) || /:\/\/|@/.test(value)) return value
+  return `\u2068${value}\u2069`
+}
+
+/** "Monthly · 20 days left": joins the parts that exist; mixed scripts keep their order. */
+export function dotJoin(...parts: (string | number | null | undefined | false)[]): string {
+  const shown = parts.filter((p) => p !== null && p !== undefined && p !== false && p !== '')
+  const mark = typeof document !== 'undefined' && document.documentElement.lang === 'ur'
+  return shown.map((p) => (mark ? `\u2068${p}\u2069` : String(p))).join(' · ')
+}

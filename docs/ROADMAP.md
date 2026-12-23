@@ -177,6 +177,24 @@ HeroCard, StatTile, SegmentedControl, AmountDisplay, TrendChart, CategoryBar, Ri
 3. Test: Plans → Add-ons, member profile → Sell add-on → Collect fee, Measurements → Add with a photo.
 4. Commit + push.
 
+## Before launch · step 4 — security audit and automated tests
+
+- Fixed: bad settings in one gym could stop the daily jobs of every gym; a member photo could point at another gym's file; the logo could be an outside address; the demo gym was not read-only; permissions the app never used are gone.
+- `npm test` = unit tests + database/security tests. `npm run security:live` = checks the real project as a stranger (read-only).
+
+**Your steps:**
+
+1. Supabase → Authentication → Sign In / Providers: turn OFF "Allow new users to sign up".
+2. SQL Editor → run `supabase/migrations/20261226001700_security_audit.sql` (one query), then `notify pgrst, 'reload schema';`.
+3. `npm run security:live`: every line must have a tick.
+4. Commit + push.
+
+## Before launch · step 5 — phone-size check, English and Urdu
+
+- All 33 screens checked at 360px in both languages: no sideways scroll, no missing texts, readable contrast, tap sizes. Signed-in screens also checked in the dark theme.
+- Fixed: pages wider than the phone (profile, plans, add-ons, reports), pale grey/amber/green text, mixed Urdu-English order of names, dates and counts, cut trainer amounts and birth dates.
+- Still by hand: the real gym, the camera and WhatsApp on a real phone (step 6 checklist).
+
 ## Phase 9 — Vercel deployment
 
 - Vercel project linked to GitHub, env vars (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_SALES_WHATSAPP`, `VITE_APP_URL`), SPA rewrites, preview deploys per branch.

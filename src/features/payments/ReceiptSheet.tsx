@@ -47,12 +47,12 @@ export const ReceiptCard = forwardRef<HTMLDivElement, { r: PaymentResult }>(func
             {gym.name}
           </p>
           {gym.phone && (
-            <p className="text-caption text-[#8D8191] num">{formatPhonePK(gym.phone)}</p>
+            <p className="text-caption text-[#716475] num">{formatPhonePK(gym.phone)}</p>
           )}
         </div>
       </div>
       <div className="mt-4 flex items-center justify-between border-t border-dashed border-[#ECE5EE] pt-4">
-        <p className="text-caption font-semibold tracking-wide text-[#8D8191] uppercase">
+        <p className="text-caption font-semibold tracking-wide text-[#716475] uppercase">
           {t('payments.receipt.title')}
         </p>
         <p className="text-caption font-semibold num">{p.receipt_no}</p>
@@ -61,7 +61,7 @@ export const ReceiptCard = forwardRef<HTMLDivElement, { r: PaymentResult }>(func
         {formatRs(p.amount, grouping)}
       </p>
       {!p.voided && (
-        <p className="flex items-center gap-1 text-caption font-semibold text-[#2E7D4F]">
+        <p className="flex items-center gap-1 text-caption font-semibold text-[#2A7549]">
           <CircleCheck size={14} aria-hidden="true" />
           {t('payments.receipt.received')}
         </p>
@@ -69,7 +69,7 @@ export const ReceiptCard = forwardRef<HTMLDivElement, { r: PaymentResult }>(func
       <dl className="mt-4 flex flex-col gap-2 border-t border-dashed border-[#ECE5EE] pt-4">
         {rows.map(([k, v]) => (
           <div key={k} className="flex justify-between gap-3 text-caption">
-            <dt className="shrink-0 text-[#8D8191]">{k}</dt>
+            <dt className="shrink-0 text-[#716475]">{k}</dt>
             <dd dir="auto" className="min-w-0 text-end font-semibold break-words">
               {v}
             </dd>
@@ -81,7 +81,7 @@ export const ReceiptCard = forwardRef<HTMLDivElement, { r: PaymentResult }>(func
           {gym.receipt_footer}
         </p>
       )}
-      <p className="mt-3 text-center text-[11px] text-[#8D8191]">{t('payments.receipt.powered')}</p>
+      <p className="mt-3 text-center text-[11px] text-[#716475]">{t('payments.receipt.powered')}</p>
       {p.voided && (
         <div className="pointer-events-none absolute inset-0 grid place-items-center">
           <span className="-rotate-12 rounded-xl border-4 border-[#C0392B] px-4 py-1 font-display text-h1 font-bold text-[#C0392B]/90 uppercase">

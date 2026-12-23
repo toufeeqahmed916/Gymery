@@ -45,15 +45,20 @@ export function AddonList() {
         </Card>
       ) : (
         <>
-          <ul className="grid gap-3 md:grid-cols-2">
+          <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {addons.data.map((a) => (
               <li key={a.id}>
-                <Card className={cn('flex items-center gap-3 p-4', !a.active && 'opacity-60')}>
+                <Card
+                  className={cn(
+                    'flex items-center gap-3 p-4',
+                    !a.active && 'bg-surface-2 shadow-none',
+                  )}
+                >
                   <span className="grid size-11 shrink-0 place-items-center rounded-full bg-primary-soft text-accent-strong">
                     <ShoppingBag size={20} aria-hidden="true" />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p dir="auto" className="truncate text-title text-ink rtl:text-end">
+                    <p dir="auto" className="line-clamp-2 text-title break-words text-ink">
                       {a.name}
                     </p>
                     {!a.active && <p className="text-caption text-ink-3">{t('addons.off')}</p>}

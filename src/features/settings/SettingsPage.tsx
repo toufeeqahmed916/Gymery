@@ -652,9 +652,11 @@ function SubscriptionCard() {
   const status =
     access.kind === 'suspended'
       ? t('settings.subscription.suspended')
-      : access.kind === 'read_only'
-        ? t('settings.subscription.readOnly')
-        : t('settings.subscription.active', { count: access.daysToEnd })
+      : access.kind === 'demo'
+        ? t('subscription.demo')
+        : access.kind === 'read_only'
+          ? t('settings.subscription.readOnly')
+          : t('settings.subscription.active', { count: access.daysToEnd })
 
   const exportAll = async () => {
     setExporting(true)
@@ -683,7 +685,7 @@ function SubscriptionCard() {
       <p
         className={cn(
           'text-body font-medium',
-          access.kind === 'active' ? 'text-ink-2' : 'text-danger',
+          access.kind === 'active' || access.kind === 'demo' ? 'text-ink-2' : 'text-danger',
         )}
       >
         {status}
@@ -700,13 +702,19 @@ function SubscriptionCard() {
           ))}
         </ul>
       )}
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {SALES_WHATSAPP && (
           <Button
             variant="whatsapp"
             size="lg"
             onClick={() =>
-              openWhatsApp(SALES_WHATSAPP, t('subscription.waMessage', { gym: gym.name }))
+              openWhatsApp(
+                SALES_WHATSAPP,
+                t('subscription.waMessage', {
+                  gym: gym.name,
+                  interpolation: { escapeValue: false },
+                }),
+              )
             }
           >
             {t('subscription.contact')}
@@ -727,16 +735,18 @@ function SubscriptionCard() {
 function AccountCard() {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const { support } = useOwnerGym()
+  const { gym, support } = useOwnerGym()
   const [pwOpen, setPwOpen] = useState(false)
   if (support) return null
 
   return (
     <SettingsCard id="account" icon={KeyRound} title={t('settings.account.title')}>
-      <Button variant="secondary" size="lg" onClick={() => setPwOpen(true)}>
-        <KeyRound size={18} aria-hidden="true" />
-        {t('settings.account.changePassword')}
-      </Button>
+      {!gym.is_demo && (
+        <Button variant="secondary" size="lg" onClick={() => setPwOpen(true)}>
+          <KeyRound size={18} aria-hidden="true" />
+          {t('settings.account.changePassword')}
+        </Button>
+      )}
       <button
         type="button"
         onClick={() => void signOut().then(() => navigate('/login', { replace: true }))}

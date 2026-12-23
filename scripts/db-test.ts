@@ -226,12 +226,11 @@ async function main() {
     )
   })
   await test('cannot reference another gym’s member (composite FK)', async () => {
-    await as('authenticated', ownerA, () =>
-      fails(
-        `insert into public.invoices (gym_id, member_id, type, amount_due) values ($1, $2, 'other', 500)`,
-        [gymA, memberB],
-        /foreign key|same_gym/,
-      ),
+    // as superuser: even code that skips RLS cannot mix two gyms
+    await fails(
+      `insert into public.invoices (gym_id, member_id, type, amount_due) values ($1, $2, 'other', 500)`,
+      [gymA, memberB],
+      /foreign key|same_gym/,
     )
   })
 
@@ -1190,11 +1189,11 @@ async function main() {
         `insert into public.measurements (gym_id, member_id, weight_kg) values ($1, $2, 78.5)`,
         [gymA, memberA],
       )
-      await db.query(
-        `insert into public.pt_sales (gym_id, member_id, sessions_total, price) values ($1, $2, 8, 0)`,
-        [gymA, memberA],
-      )
     })
+    await db.query(
+      `insert into public.pt_sales (gym_id, member_id, sessions_total, price) values ($1, $2, 8, 0)`,
+      [gymA, memberA],
+    )
     const card = await as('service_role', null, () =>
       one<{ c: Record<string, unknown> }>(`select public.get_member_card($1) c`, [tokenA]),
     )
@@ -1350,6 +1349,210 @@ async function main() {
       one<{ c: unknown }>(`select public.get_member_card($1) c`, [tokenA]),
     )
     assert.ok(!JSON.stringify(card.c).includes('/progress/'))
+  })
+
+  console.log('Security audit (1700)')
+
+  // Catalog checks: they read the finished schema, so a table or function added later
+  // without protection fails here by itself.
+  await test('every table has RLS, every view obeys it, anon has no access to anything', async () => {
+    const none = async (what: string, sql: string) => assert.deepEqual(await rows(sql), [], what)
+    await none(
+      'tables without RLS',
+      `select relname from pg_class
+        where relnamespace = 'public'::regnamespace and relkind in ('r', 'p') and not relrowsecurity`,
+    )
+    await none(
+      'views that skip RLS',
+      `select relname from pg_class
+        where relnamespace = 'public'::regnamespace and relkind in ('v', 'm')
+          and not coalesce(reloptions::text, '') like '%security_invoker=true%'`,
+    )
+    await none(
+      'anon table grants',
+      `select c.relname from pg_class c
+        where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p', 'v', 'm')
+          and has_table_privilege('anon', c.oid, 'select, insert, update, delete')`,
+    )
+    const own = `from pg_proc p where p.pronamespace = 'public'::regnamespace and not exists
+      (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e')`
+    await none(
+      'functions anon can call',
+      `select p.oid::regprocedure::text ${own} and has_function_privilege('anon', p.oid, 'execute')`,
+    )
+    await none(
+      'definer functions without a fixed search_path',
+      `select p.oid::regprocedure::text ${own} and p.prosecdef
+         and not coalesce(p.proconfig::text, '') like '%search_path=%'`,
+    )
+    await none(
+      'gym tables without a policy on gym_id',
+      `select c.table_name from information_schema.columns c
+         join information_schema.tables x using (table_schema, table_name)
+        where c.table_schema = 'public' and c.column_name = 'gym_id' and x.table_type = 'BASE TABLE'
+          and c.table_name not in ('admin_actions', 'receipt_counters')
+          and not exists (select 1 from pg_policies p where p.schemaname = 'public'
+                           and p.tablename = c.table_name and p.qual like '%gym_id%')`,
+    )
+  })
+
+  await test('powerful functions an owner can call are exactly the reviewed ones', async () => {
+    const list = await rows<{ f: string }>(
+      `select p.proname f from pg_proc p
+        where p.pronamespace = 'public'::regnamespace and p.prosecdef
+          and has_function_privilege('authenticated', p.oid, 'execute') order by 1`,
+    )
+    assert.deepEqual(
+      list.map((r) => r.f),
+      [
+        ...['admin_export_gym', 'admin_gym_payments', 'admin_list_gyms', 'admin_log_action'],
+        ...['admin_platform_stats', 'admin_record_subscription', 'admin_set_gym_status'],
+        ...['admin_support_view', 'admin_update_gym', 'can_read_gym', 'can_write_gym'],
+        ...['gym_can_write', 'is_super_admin', 'my_gym_id', 'rpc_add_member'],
+        ...['rpc_add_membership', 'rpc_cancel_addon', 'rpc_change_plan', 'rpc_checkin'],
+        ...['rpc_collect_payment', 'rpc_freeze', 'rpc_generate_messages', 'rpc_import_members'],
+        ...['rpc_link_new_member', 'rpc_password_changed', 'rpc_regenerate_card_token'],
+        ...['rpc_sell_addon', 'rpc_sell_pt', 'rpc_unfreeze', 'rpc_void_payment'],
+      ],
+      'a new one must be reviewed, then added here',
+    )
+  })
+
+  await test('two gyms: owner B sees and changes nothing of gym A in any table', async () => {
+    const tables = await rows<{ t: string }>(
+      `select c.relname t from pg_class c
+         join pg_attribute a on a.attrelid = c.oid and a.attname = 'gym_id'
+        where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'
+          and has_table_privilege('authenticated', c.oid, 'select')`,
+    )
+    assert.ok(tables.length >= 20)
+    await as('authenticated', ownerB, async () => {
+      for (const { t } of tables) {
+        const seen = await rows(`select 1 from public.${t} where gym_id = $1 limit 1`, [gymA])
+        assert.equal(seen.length, 0, `${t} leaks`)
+      }
+      for (const t of ['members', 'plans', 'leads', 'expenses', 'message_queue', 'trainers']) {
+        const hit = await db.query(
+          `update public.${t} set gym_id = gym_id where gym_id = $1 returning 1`,
+          [gymA],
+        )
+        assert.equal(hit.rows.length, 0, `${t} can be changed`)
+      }
+    })
+  })
+
+  await test('an owner cannot raise their own rights', async () => {
+    await as('authenticated', ownerA, async () => {
+      const denied = /permission denied/
+      const me = [ownerA]
+      await fails(`update public.profiles set is_super_admin = true where id = $1`, me, denied)
+      await fails(`update public.gyms set subscription_end = '2099-01-01'`, [], denied)
+      await fails(`update public.gyms set status = 'active'`, [], denied)
+      await fails(`update public.gyms set is_demo = false`, [], denied)
+      await fails(`update public.gyms set owner_id = $1`, me, denied)
+      await fails(`update public.payments set amount = 1`, [], denied)
+      await fails(`delete from public.payments`, [], denied)
+      await fails(`update public.invoices set balance = 0`, [], denied)
+      await fails(`delete from public.members`, [], denied)
+      await fails(`update public.memberships set end_date = '2099-01-01'`, [], denied)
+      await fails(`insert into public.platform_payments (gym_id) values ($1)`, [gymA], denied)
+      await fails(`select public.admin_list_gyms()`, [], /super_admin_only/)
+      await fails(`select public.admin_export_gym($1)`, [gymB], /super_admin_only/)
+      await fails(`select public.get_member_card($1)`, [tokenA], denied)
+    })
+  })
+
+  await test('file links: only this gym’s own folder, no outside addresses', async () => {
+    const id = '11111111-2222-4333-8444-555555555555'
+    const setPhoto = `update public.members set photo_url = $1 where id = $2`
+    await as('authenticated', ownerA, async () => {
+      await db.query(setPhoto, [`${gymA}/${id}-1767000000000.webp`, memberA])
+      for (const bad of [
+        `${gymB}/${id}.webp`,
+        `${gymA}/../${gymB}/${id}.webp`,
+        `https://evil.example/x.webp`,
+      ])
+        await fails(setPhoto, [bad, memberA], /members_photo_own_gym/)
+      await fails(
+        `insert into public.expenses (gym_id, category, amount, receipt_url) values ($1, 'rent', 1, $2)`,
+        [gymA, `${gymB}/${id}.webp`],
+        /expenses_receipt_own_gym/,
+      )
+      await fails(
+        `select public.rpc_collect_payment(gen_random_uuid(), $1, 1, 'cash', p_screenshot_url => $2)`,
+        [memberA, `${gymB}/${id}.webp`],
+        /payments_screenshot_own_gym/,
+      )
+      const setLogo = `update public.gyms set logo_url = $1 where id = $2`
+      const logo = (host: string, gym: string) =>
+        `https://${host}/storage/v1/object/public/logos/${gym}/logo-1.webp`
+      await db.query(setLogo, [logo('abcd.supabase.co', gymA), gymA])
+      for (const bad of [
+        logo('evil.example', gymA),
+        logo('evil.example/x.supabase.co', gymA),
+        logo('abcd.supabase.co', gymB),
+      ])
+        await fails(setLogo, [bad, gymA], /gyms_logo_own_gym/)
+    })
+    await db.query(`update public.members set photo_url = null where id = $1`, [memberA])
+    await db.query(`update public.gyms set logo_url = null where id = $1`, [gymA])
+  })
+
+  await test('settings are checked, and one broken gym never stops the daily jobs', async () => {
+    const before = (
+      await one<{ s: unknown }>(`select settings s from public.gyms where id = $1`, [gymA])
+    ).s
+    await as('authenticated', ownerA, async () => {
+      for (const bad of [
+        { expiring_days: 'abc' },
+        { inactive_days: 99999999999 },
+        { reminder_days: ['x'] },
+        { reminder_days: 7 },
+        { block_expired_checkin: 'maybe' },
+      ])
+        await fails(
+          `update public.gyms set settings = settings || $1::jsonb where id = $2`,
+          [JSON.stringify(bad), gymA],
+          /gyms_settings_valid/,
+        )
+      await db.query(
+        `update public.gyms set settings = settings || '{"reminder_days":[7,3,1],"expiring_days":7}' where id = $1`,
+        [gymA],
+      )
+    })
+    // A row that is already broken (from before the check): the other gyms still get their jobs.
+    await db.exec(`alter table public.gyms drop constraint gyms_settings_valid`)
+    await db.query(
+      `update public.gyms set settings = '{"expiring_days":"abc","inactive_days":"abc"}' where id = $1`,
+      [gymA],
+    )
+    const done = await one<{ n: number }>(`select public.refresh_all_member_statuses() n`)
+    assert.ok(done.n > 0, 'other gyms were refreshed')
+    await db.query(`select public.generate_all_message_queues()`)
+    await db.query(`update public.gyms set settings = $1 where id = $2`, [before, gymA])
+    await db.exec(
+      `alter table public.gyms add constraint gyms_settings_valid check (public.valid_gym_settings(settings))`,
+    )
+  })
+
+  await test('demo gym is read-only', async () => {
+    const demo = await one<{ id: string; owner_id: string }>(
+      `select id, owner_id from public.gyms where is_demo limit 1`,
+    )
+    await as('authenticated', demo.owner_id, async () => {
+      assert.ok((await rows(`select 1 from public.members`)).length > 0, 'can look around')
+      await fails(
+        `insert into public.plans (gym_id, name, duration_days, price) values ($1, 'X', 30, 1)`,
+        [demo.id],
+        /row-level security/,
+      )
+      await fails(`select public.rpc_import_members('[]')`, [], /gym_read_only/)
+      await fails(
+        `insert into storage.objects (bucket_id, name) values ('member-photos', $1)`,
+        [`${demo.id}/x.webp`],
+        /row-level security/,
+      )
+    })
   })
 
   await test('all-gyms job runs', async () => {

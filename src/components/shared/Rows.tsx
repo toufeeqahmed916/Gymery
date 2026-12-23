@@ -32,7 +32,7 @@ export function MemberRow({
     >
       <Avatar name={name} src={photoUrl} />
       <div className="min-w-0 flex-1">
-        <p dir="auto" className="truncate text-title text-ink rtl:text-end">
+        <p dir="auto" className="truncate text-title text-ink">
           {name}
         </p>
         <p className="truncate text-caption text-ink-3">{subline}</p>
@@ -67,7 +67,9 @@ export function TransactionRow({
     <div className={cn('flex items-center gap-3 py-2.5', className)}>
       {icon ? <IconChip icon={icon} /> : <Avatar name={name ?? title} />}
       <div className="min-w-0 flex-1">
-        <p className="truncate text-title text-ink">{title}</p>
+        <p dir="auto" className="truncate text-title text-ink">
+          {title}
+        </p>
         <p className="truncate text-caption text-ink-3">{subline}</p>
       </div>
       <div className="shrink-0 text-end">
@@ -106,7 +108,9 @@ export function ProgressRow({
       <div className="flex items-start gap-3">
         {icon && <IconChip icon={icon} size={38} />}
         <div className="min-w-0 flex-1">
-          <p className="truncate text-title text-ink">{title}</p>
+          <p dir="auto" className="truncate text-title text-ink">
+            {title}
+          </p>
           <p className="truncate text-caption text-ink-3">{subtitle}</p>
         </div>
         <div className="text-end">

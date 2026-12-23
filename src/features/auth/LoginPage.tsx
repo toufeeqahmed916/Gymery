@@ -80,7 +80,7 @@ export default function LoginPage() {
           />
           <Link
             to="/forgot"
-            className="absolute end-0 top-0 -mt-1 inline-flex min-h-8 items-center px-1 text-caption font-semibold text-accent-strong"
+            className="absolute -end-2 -top-4 inline-flex min-h-10 items-center px-2 text-caption font-semibold text-accent-strong"
           >
             {t('auth.forgot')}
           </Link>

@@ -61,7 +61,9 @@ export function HeroCard({
       <header className="relative flex items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="text-caption text-white/70">{greeting}</p>
-          <p className="truncate text-title text-white">{title}</p>
+          <p dir="auto" className="truncate text-title text-white">
+            {title}
+          </p>
         </div>
         <div className="flex items-center gap-2">
           <span className="rounded-full px-3 py-1.5 text-caption whitespace-nowrap text-white/90 glass-panel">

@@ -212,7 +212,7 @@
     "changePlanBody": "Fix a wrong plan, start date or discount. Only works before any fee is collected for it.",
     "planChanged": "Plan changed",
     "renewHint": "Starts the day after the current plan ends ({{date}}).",
-    "renewFeeNote": "The fee is added to the member’s dues. Collecting fees comes in the next update.",
+    "renewFeeNote": "The fee is added to the member’s dues. You can collect it now or later.",
     "renewed": "Renewed till {{date}} · {{amount}} added to dues",
     "newCardLink": "New card link",
     "newCardLinkBody": "The old link stops working. Send the new link to the member on WhatsApp.",
@@ -618,7 +618,8 @@
     "endsSoon_other": "Your Gymery subscription ends in {{count}} days ({{date}}).",
     "endsToday": "Your Gymery subscription ends today.",
     "contact": "Contact Gymery",
-    "waMessage": "Assalam o Alaikum, I want to renew Gymery for {{gym}}."
+    "waMessage": "Assalam o Alaikum, I want to renew Gymery for {{gym}}.",
+    "demo": "This is a demo gym. Look around freely; nothing can be changed here."
   },
   "owner": {
     "readyTitle": "{{gym}} is ready",

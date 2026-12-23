@@ -50,7 +50,7 @@ export default function GetAccessPage() {
   return (
     <div className="flex min-h-dvh flex-col bg-bg">
       <header className="mx-auto flex w-full max-w-3xl items-center justify-between gap-3 px-5 pt-4">
-        <Link to="/login" aria-label="Gymery">
+        <Link to="/login" aria-label="Gymery" className="inline-flex min-h-11 items-center">
           <Logo size={32} />
         </Link>
         <LanguageToggle />
@@ -69,6 +69,8 @@ export default function GetAccessPage() {
         >
           <div
             ref={scroller}
+            // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- arrow keys scroll the slides
+            tabIndex={0}
             className="flex snap-x snap-mandatory [scrollbar-width:none] gap-4 overflow-x-auto scroll-smooth px-5 pt-2 pb-6 motion-reduce:scroll-auto"
           >
             {SLIDES.map(({ key, Mock }, i) => (
@@ -105,12 +107,12 @@ export default function GetAccessPage() {
                 onClick={() => goTo(i)}
                 aria-label={t('getAccess.slideOf', { n: i + 1, total: SLIDES.length })}
                 aria-current={current === i ? 'true' : undefined}
-                className="grid size-8 place-items-center"
+                className="grid h-11 w-10 place-items-center"
               >
                 <span
                   className={cn(
                     'h-2 rounded-full transition-all duration-200',
-                    current === i ? 'w-6 bg-primary' : 'w-2 bg-border',
+                    current === i ? 'w-6 bg-primary' : 'w-2 bg-ink-3/40',
                   )}
                 />
               </button>

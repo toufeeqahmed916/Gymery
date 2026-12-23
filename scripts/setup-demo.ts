@@ -35,7 +35,10 @@ if (!userId) {
   userId = data.user.id
   console.log(`✓ created demo login ${email}`)
 } else {
-  console.log(`• demo login ${email} already exists`)
+  // Prospects share this login: put the password back in case one of them changed it.
+  const { error } = await supabase.auth.admin.updateUserById(userId, { password })
+  if (error) throw error
+  console.log(`• demo login ${email} already exists (password reset to the one in .env.local)`)
 }
 await supabase
   .from('profiles')

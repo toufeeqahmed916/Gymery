@@ -27,7 +27,7 @@ import { ConfirmSheet, Sheet } from '@/components/ui/dialog'
 import { Field, SelectField } from '@/components/ui/input'
 import { FormError } from '@/features/auth/AuthShell'
 import { errorMessage, functionErrorMessage } from '@/lib/errors'
-import { daysLeft, formatDate, formatPhonePK, todayPK } from '@/lib/format'
+import { dotJoin, daysLeft, formatDate, formatPhonePK, todayPK } from '@/lib/format'
 import type { AdminGymRow } from '@/types/database'
 import {
   exportGym,
@@ -84,12 +84,12 @@ function GymDetail({ gym }: { gym: AdminGymRow }) {
     <div className="mx-auto flex max-w-[1200px] flex-col gap-5">
       <PageHeader
         title={gym.name}
-        subtitle={[gym.city, gym.slug].filter(Boolean).join(' · ')}
+        subtitle={dotJoin(gym.city, gym.slug)}
         onBack={() => void navigate('/admin')}
         action={<AdminStatusBadge status={status} />}
       />
 
-      <div className="grid gap-5 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <div className="flex flex-col gap-5 lg:col-span-7">
           <OwnerCard gym={gym} />
           <SubscriptionCard gym={gym} daysToEnd={left} />
@@ -111,16 +111,14 @@ function OwnerCard({ gym }: { gym: AdminGymRow }) {
   const [editing, setEditing] = useState(false)
 
   const facts = [
-    { label: t('admin.form.ownerEmail'), value: gym.owner_email, ltr: true },
+    { label: t('admin.form.ownerEmail'), value: gym.owner_email },
     gym.owner_phone && {
       label: t('admin.form.ownerPhone'),
       value: formatPhonePK(gym.owner_phone),
-      ltr: true,
     },
     gym.whatsapp_phone && {
       label: t('admin.form.gymPhone'),
       value: formatPhonePK(gym.whatsapp_phone),
-      ltr: true,
     },
     gym.address && { label: t('admin.form.address'), value: gym.address },
     { label: t('members.title'), value: t('admin.members', { count: gym.members_count }) },
@@ -155,14 +153,11 @@ function OwnerCard({ gym }: { gym: AdminGymRow }) {
         </div>
       </div>
 
-      <dl className="grid gap-x-6 gap-y-3 rounded-tile bg-surface-2 p-4 sm:grid-cols-2">
+      <dl className="grid grid-cols-1 gap-x-6 gap-y-3 rounded-tile bg-surface-2 p-4 sm:grid-cols-2">
         {facts.map((f) => (
           <div key={f.label} className="min-w-0">
             <dt className="text-caption text-ink-3">{f.label}</dt>
-            <dd
-              dir={f.ltr ? 'ltr' : undefined}
-              className="truncate text-body font-semibold text-ink rtl:text-end"
-            >
+            <dd dir="auto" className="truncate text-body font-semibold text-ink">
               {f.value}
             </dd>
           </div>
@@ -333,7 +328,7 @@ function SubscriptionCard({ gym, daysToEnd }: { gym: AdminGymRow; daysToEnd: num
         className="flex flex-col gap-4 border-t pt-4"
       >
         <p className="text-title text-ink">{t('admin.detail.recordPayment')}</p>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field
             label={t('admin.detail.amount')}
             inputMode="numeric"

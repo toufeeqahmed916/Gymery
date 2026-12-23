@@ -20,7 +20,7 @@ import { useMembers } from '@/features/members/api'
 import { METHODS } from '@/features/members/schemas'
 import { cn } from '@/lib/cn'
 import { errorMessage } from '@/lib/errors'
-import { formatDate, formatRs, formatTime, todayPK } from '@/lib/format'
+import { dotJoin, formatDate, formatRs, formatTime, todayPK } from '@/lib/format'
 import { useInvoiceStatuses, useOpenInvoices, usePayments, type Invoice, type Payment } from './api'
 import { exportPayments } from './export'
 import { PaymentDetailSheet } from './PaymentDetailSheet'
@@ -233,11 +233,15 @@ export default function PaymentsPage() {
                     >
                       <Avatar name={m?.full_name ?? '?'} />
                       <div className="min-w-0 flex-1">
-                        <p dir="auto" className="truncate text-title text-ink rtl:text-end">
+                        <p dir="auto" className="truncate text-title text-ink">
                           {m?.full_name ?? t('payments.unknownMember')}
                         </p>
                         <p className="truncate text-caption text-ink-3">
-                          {p.receipt_no} · {t(`fee.methods.${p.method}`)} · {formatTime(p.paid_at)}
+                          {dotJoin(
+                            p.receipt_no,
+                            t(`fee.methods.${p.method}`),
+                            formatTime(p.paid_at),
+                          )}
                           {p.screenshot_url && (
                             <ImageIcon
                               size={12}
@@ -313,7 +317,7 @@ function PendingList({
             <li key={i.id} className="flex items-center gap-3 py-3">
               <Avatar name={name} />
               <div className="min-w-0 flex-1">
-                <p dir="auto" className="truncate text-title text-ink rtl:text-end">
+                <p dir="auto" className="truncate text-title text-ink">
                   {name}
                 </p>
                 <p className="truncate text-caption text-ink-3">

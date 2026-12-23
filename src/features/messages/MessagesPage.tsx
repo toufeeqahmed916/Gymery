@@ -273,7 +273,7 @@ function MessageRow({
           <Avatar name={name} src={photo} size={40} />
         </button>
         <div className="min-w-0 flex-1">
-          <p dir="auto" className="truncate text-title text-ink rtl:text-end">
+          <p dir="auto" className="truncate text-title text-ink">
             {name}
           </p>
           <p className="truncate text-caption text-ink-3">

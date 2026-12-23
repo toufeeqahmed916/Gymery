@@ -31,8 +31,14 @@ export function PageHeader({
         </button>
       )}
       <div className="min-w-0 flex-1">
-        <h1 className="truncate font-display text-h1 text-ink">{title}</h1>
-        {subtitle && <p className="truncate text-caption text-ink-3">{subtitle}</p>}
+        <h1 dir="auto" className="line-clamp-2 font-display text-h1 break-words text-ink">
+          {title}
+        </h1>
+        {subtitle && (
+          <p dir="auto" className="truncate text-caption text-ink-3">
+            {subtitle}
+          </p>
+        )}
       </div>
       {action}
     </header>

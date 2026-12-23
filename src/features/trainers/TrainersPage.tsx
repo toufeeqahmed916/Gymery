@@ -18,7 +18,7 @@ import { FormError } from '@/features/auth/AuthShell'
 import { periodRange } from '@/features/insights/api'
 import { cn } from '@/lib/cn'
 import { errorMessage } from '@/lib/errors'
-import { formatDate, formatRs, toStoragePhonePK, todayPK } from '@/lib/format'
+import { dotJoin, formatDate, formatRs, toStoragePhonePK, todayPK } from '@/lib/format'
 import {
   useAllTrainers,
   usePtPackages,
@@ -129,7 +129,9 @@ function TrainerList({ onEdit }: { onEdit: (t: Trainer | 'new') => void }) {
           const s = stats.data?.[tr.id]
           return (
             <li key={tr.id}>
-              <Card className={cn('flex flex-col gap-3 p-4', !tr.active && 'opacity-60')}>
+              <Card
+                className={cn('flex flex-col gap-3 p-4', !tr.active && 'bg-surface-2 shadow-none')}
+              >
                 <div className="flex items-center gap-3">
                   <Avatar name={tr.name} />
                   <div className="min-w-0 flex-1">
@@ -137,11 +139,13 @@ function TrainerList({ onEdit }: { onEdit: (t: Trainer | 'new') => void }) {
                       {tr.name}
                     </p>
                     <p className="text-caption text-ink-3">
-                      {tr.active
-                        ? t('trainers.commission', { pct: tr.commission_pct })
-                        : t('plans.off')}
-                      {tr.salary > 0 &&
-                        ` · ${t('trainers.salaryShort', { amount: formatRs(tr.salary, g) })}`}
+                      {dotJoin(
+                        tr.active
+                          ? t('trainers.commission', { pct: tr.commission_pct })
+                          : t('plans.off'),
+                        tr.salary > 0 &&
+                          t('trainers.salaryShort', { amount: formatRs(tr.salary, g) }),
+                      )}
                     </p>
                   </div>
                   {tr.phone && (
@@ -164,7 +168,7 @@ function TrainerList({ onEdit }: { onEdit: (t: Trainer | 'new') => void }) {
                     </Button>
                   )}
                 </div>
-                <dl className="grid grid-cols-4 gap-2 rounded-tile bg-surface-2 p-3 text-center">
+                <dl className="grid grid-cols-2 gap-x-2 gap-y-3 rounded-tile bg-surface-2 p-3 text-center min-[420px]:grid-cols-4">
                   {(
                     [
                       ['members', String(s?.members ?? 0)],
@@ -311,20 +315,24 @@ function PackageList({ onEdit }: { onEdit: (p: PtPackage | 'new') => void }) {
     )
 
   return (
-    <ul className="grid gap-3 md:grid-cols-2">
+    <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
       {packages.data.map((p) => (
         <li key={p.id}>
-          <Card className={cn('flex items-center gap-3 p-4', !p.active && 'opacity-60')}>
+          <Card
+            className={cn('flex items-center gap-3 p-4', !p.active && 'bg-surface-2 shadow-none')}
+          >
             <span className="grid size-11 shrink-0 place-items-center rounded-full bg-primary-soft text-accent-strong">
               <Dumbbell size={20} aria-hidden="true" />
             </span>
             <div className="min-w-0 flex-1">
-              <p dir="auto" className="truncate text-title text-ink">
+              <p dir="auto" className="line-clamp-2 text-title break-words text-ink">
                 {p.name}
               </p>
               <p className="text-caption text-ink-3">
-                {t('trainers.packageLine', { sessions: p.sessions, days: p.validity_days })}
-                {!p.active && ` · ${t('plans.off')}`}
+                {dotJoin(
+                  t('trainers.packageLine', { sessions: p.sessions, days: p.validity_days }),
+                  !p.active && t('plans.off'),
+                )}
               </p>
             </div>
             <p className="font-brand text-h2 font-bold text-ink num">

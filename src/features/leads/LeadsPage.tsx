@@ -29,7 +29,7 @@ import { useTemplates } from '@/features/members/api'
 import { messageText } from '@/features/members/lib'
 import { cn } from '@/lib/cn'
 import { errorMessage } from '@/lib/errors'
-import { formatDate, formatPhonePK, formatRs, todayPK } from '@/lib/format'
+import { dotJoin, formatDate, formatPhonePK, formatRs, todayPK } from '@/lib/format'
 import type { LeadStage } from '@/types/database'
 import {
   leadSchema,
@@ -192,7 +192,7 @@ function LeadCard({
     t(`leads.sources.${lead.source}`),
     lead.interest,
     lead.budget ? formatRs(lead.budget) : null,
-  ].filter(Boolean)
+  ]
 
   return (
     <Card className="flex flex-col gap-3 p-4">
@@ -202,9 +202,7 @@ function LeadCard({
           <p dir="auto" className="truncate text-title text-ink">
             {lead.name}
           </p>
-          <p dir="auto" className="truncate text-caption text-ink-3">
-            {meta.join(' · ')}
-          </p>
+          <p className="truncate text-caption text-ink-3">{dotJoin(...meta)}</p>
           {lead.phone && (
             <p className="text-caption text-ink-2 num" dir="ltr">
               {formatPhonePK(lead.phone)}

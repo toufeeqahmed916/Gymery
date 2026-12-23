@@ -106,7 +106,7 @@ function CardBody({ card }: { card: MemberCard }) {
           <div className="mt-5 flex items-center gap-4 rounded-tile bg-white/10 p-4">
             <ProgressRing
               value={Math.max(membership.days_left, 0) / Math.max(membership.total_days, 1)}
-              size={76}
+              size={84}
               stroke={7}
               color={status === 'expired' ? 'var(--danger)' : 'var(--accent)'}
               trackColor="rgba(255,255,255,0.14)"
@@ -378,20 +378,20 @@ const MemberReceipt = forwardRef<HTMLDivElement, { card: MemberCard; r: Receipt 
           </p>
         </div>
         <div className="mt-4 flex items-center justify-between border-t border-dashed border-[#ECE5EE] pt-4">
-          <p className="text-caption font-semibold tracking-wide text-[#8D8191] uppercase">
+          <p className="text-caption font-semibold tracking-wide text-[#716475] uppercase">
             {t('payments.receipt.title')}
           </p>
           <p className="text-caption font-semibold num">{r.receipt_no}</p>
         </div>
         <p className="mt-2 font-brand text-display-lg font-bold num">{formatRs(r.amount)}</p>
-        <p className="flex items-center gap-1 text-caption font-semibold text-[#2E7D4F]">
+        <p className="flex items-center gap-1 text-caption font-semibold text-[#2A7549]">
           <CircleCheck size={14} aria-hidden="true" />
           {t('payments.receipt.received')}
         </p>
         <dl className="mt-4 flex flex-col gap-2 border-t border-dashed border-[#ECE5EE] pt-4">
           {rows.map(([k, v]) => (
             <div key={k} className="flex justify-between gap-3 text-caption">
-              <dt className="shrink-0 text-[#8D8191]">{k}</dt>
+              <dt className="shrink-0 text-[#716475]">{k}</dt>
               <dd dir="auto" className="min-w-0 text-end font-semibold break-words">
                 {v}
               </dd>
@@ -403,7 +403,7 @@ const MemberReceipt = forwardRef<HTMLDivElement, { card: MemberCard; r: Receipt 
             {card.gym.receipt_footer}
           </p>
         )}
-        <p className="mt-3 text-center text-[10px] text-[#8D8191]">{t('app.poweredBy')}</p>
+        <p className="mt-3 text-center text-[10px] text-[#716475]">{t('app.poweredBy')}</p>
       </div>
     )
   },

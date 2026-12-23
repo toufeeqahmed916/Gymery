@@ -8,7 +8,7 @@ import { MemberRow } from '@/components/shared/Rows'
 import { FilterChips } from '@/components/shared/SegmentedControl'
 import { StatTile } from '@/components/shared/StatTile'
 import { Card, SectionHeader } from '@/components/ui/card'
-import { formatDate, formatRs } from '@/lib/format'
+import { dotJoin, formatDate, formatRs } from '@/lib/format'
 import { errorMessage } from '@/lib/errors'
 import type { AdminGymRow } from '@/types/database'
 import { useAdminGyms, usePlatformStats } from './api'
@@ -173,13 +173,11 @@ export default function AdminHomePage() {
 function GymListRow({ gym, status }: { gym: AdminGymRow; status: AdminGymStatus }) {
   const { t } = useTranslation()
   const ended = status === 'read_only'
-  const subline = [
+  const subline = dotJoin(
     gym.city,
     gym.owner_name ?? gym.owner_email,
     t('admin.members', { count: gym.members_count }),
-  ]
-    .filter(Boolean)
-    .join(' · ')
+  )
   return (
     <Link to={`/admin/gyms/${gym.id}`} className="block rounded-tile hover:bg-surface-2/60">
       <MemberRow

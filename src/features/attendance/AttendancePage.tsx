@@ -12,7 +12,7 @@ import { Card, SectionHeader } from '@/components/ui/card'
 import { Field } from '@/components/ui/input'
 import { useOwnerGym } from '@/features/app/owner'
 import { useMembers, usePhotoUrls } from '@/features/members/api'
-import { formatDate, formatTime, todayPK } from '@/lib/format'
+import { dotJoin, formatDate, formatTime, todayPK } from '@/lib/format'
 import { useDayCheckins, usePeakHours } from './api'
 
 const shiftDay = (date: string, by: number) => format(addDays(parseISO(date), by), 'yyyy-MM-dd')
@@ -89,7 +89,7 @@ export default function AttendancePage() {
           </p>
           <p className="text-caption text-ink-3">
             {date === today
-              ? `${t('attendance.today')} · ${t('attendance.live')}`
+              ? dotJoin(t('attendance.today'), t('attendance.live'))
               : formatDate(date, 'EEEE, d MMM yyyy')}
           </p>
         </div>
@@ -105,9 +105,7 @@ export default function AttendancePage() {
                   <MemberRow
                     name={m?.full_name ?? t('attendance.removedMember')}
                     photoUrl={m?.photo_url ? photos.data?.[m.photo_url] : null}
-                    subline={[m?.member_code, t(`attendance.source.${c.source}`)]
-                      .filter(Boolean)
-                      .join(' · ')}
+                    subline={dotJoin(m?.member_code, t(`attendance.source.${c.source}`))}
                     onClick={m ? () => void navigate(`/app/members/${m.id}`) : undefined}
                     trailing={
                       <span className="text-body font-semibold text-ink num">

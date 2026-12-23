@@ -28,7 +28,7 @@ export function Switch({
       <span
         className={cn(
           'flex h-7 w-12 items-center rounded-full p-0.5 transition-colors',
-          checked ? 'bg-primary' : 'bg-surface-2 ring-1 ring-border',
+          checked ? 'bg-primary' : 'bg-ink-3/45',
         )}
       >
         <span

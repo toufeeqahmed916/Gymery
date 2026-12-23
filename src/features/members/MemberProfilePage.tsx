@@ -36,7 +36,15 @@ import { useCancelAddon, usePlans } from '@/features/plans/api'
 import { SellAddonSheet } from '@/features/plans/SellAddonSheet'
 import { cn } from '@/lib/cn'
 import { errorMessage } from '@/lib/errors'
-import { daysLeft, formatDate, formatPhonePK, formatRs, formatTime, todayPK } from '@/lib/format'
+import {
+  dotJoin,
+  daysLeft,
+  formatDate,
+  formatPhonePK,
+  formatRs,
+  formatTime,
+  todayPK,
+} from '@/lib/format'
 import {
   useMember,
   usePhotoUrls,
@@ -139,7 +147,7 @@ function Profile({ detail }: { detail: MemberDetail }) {
             size={64}
           />
           <div className="min-w-0 flex-1">
-            <p dir="auto" className="truncate font-display text-h2 text-ink rtl:text-end">
+            <p dir="auto" className="truncate font-display text-h2 text-ink">
               {member.full_name}
             </p>
             {member.phone && (
@@ -185,7 +193,7 @@ function Profile({ detail }: { detail: MemberDetail }) {
         </div>
       </Card>
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {/* membership */}
         {current ? (
           <div className="flex flex-col gap-3">
@@ -264,10 +272,7 @@ function Profile({ detail }: { detail: MemberDetail }) {
               {openInvoices.map((i) => (
                 <li key={i.id} className="flex items-center gap-3 py-2">
                   <div className="min-w-0 flex-1">
-                    <p
-                      dir="auto"
-                      className="truncate text-body font-semibold text-ink rtl:text-end"
-                    >
+                    <p dir="auto" className="truncate text-body font-semibold text-ink">
                       {i.description ?? t(`members.invoiceTypes.${i.type}`)}
                     </p>
                     <p className="text-caption text-ink-3">
@@ -383,7 +388,7 @@ function Profile({ detail }: { detail: MemberDetail }) {
                     <TransactionRow
                       icon={Wallet}
                       title={p.receipt_no}
-                      subline={`${formatDate(p.paid_at)} · ${t(`fee.methods.${p.method}`)}`}
+                      subline={dotJoin(formatDate(p.paid_at), t(`fee.methods.${p.method}`))}
                       amount={p.amount}
                       meta={p.voided ? t('members.voided') : undefined}
                     />

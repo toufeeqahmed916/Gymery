@@ -24,7 +24,7 @@ import { useOwnerGym } from '@/features/app/owner'
 import { useMembers, usePhotoUrls } from '@/features/members/api'
 import { cn } from '@/lib/cn'
 import { errorMessage } from '@/lib/errors'
-import { formatDate, formatTime, todayPK } from '@/lib/format'
+import { dotJoin, formatDate, formatTime, todayPK } from '@/lib/format'
 import type { CachedMember } from '@/offline/db'
 import { cachedMembersByPhoneEnd, useOnline } from '@/offline/queue'
 import { useCheckin, useDayCheckins, type CheckinOutcome, type CheckinTarget } from './api'
@@ -352,8 +352,7 @@ function DigitsView({
                     {m.full_name}
                   </span>
                   <span className="block text-caption text-ink-3">
-                    {m.member_code}
-                    {m.plan_name && ` · ${m.plan_name}`}
+                    {dotJoin(m.member_code, m.plan_name)}
                   </span>
                 </span>
                 <StatusBadge status={m.status} />

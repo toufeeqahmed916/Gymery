@@ -13,7 +13,7 @@ import { Field, SelectField } from '@/components/ui/input'
 import { useOwnerGym } from '@/features/app/owner'
 import { FormError } from '@/features/auth/AuthShell'
 import { errorMessage } from '@/lib/errors'
-import { formatDate, formatRs } from '@/lib/format'
+import { dotJoin, formatDate, formatRs } from '@/lib/format'
 import { useMembers, usePhotoUrls, type MemberListRow } from './api'
 import {
   MEMBER_FILTERS,
@@ -63,9 +63,9 @@ export default function MembersPage() {
   const subline = (m: MemberListRow) => {
     if (!m.plan_name || !m.end_date) return t('members.noPlan')
     if (m.days_left !== null && m.days_left >= 0) {
-      return `${m.plan_name} · ${t('status.daysLeft', { count: m.days_left })}`
+      return dotJoin(m.plan_name, t('status.daysLeft', { count: m.days_left }))
     }
-    return `${m.plan_name} · ${t('members.endedOn', { date: formatDate(m.end_date, 'd MMM') })}`
+    return dotJoin(m.plan_name, t('members.endedOn', { date: formatDate(m.end_date, 'd MMM') }))
   }
 
   return (

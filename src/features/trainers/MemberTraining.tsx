@@ -25,7 +25,7 @@ import { FormError } from '@/features/auth/AuthShell'
 import { usePhotoUrls, useTrainers } from '@/features/members/api'
 import { cn } from '@/lib/cn'
 import { errorMessage } from '@/lib/errors'
-import { formatDate, formatRs, todayPK } from '@/lib/format'
+import { dotJoin, formatDate, formatRs, todayPK } from '@/lib/format'
 import type { MeasurementRow, PlanBlock } from '@/types/database'
 import {
   readBlocks,
@@ -49,7 +49,7 @@ type Member = { id: string; full_name: string; trainer_id: string | null; active
 /** Member profile: PT packages, workout + diet plan, measurements (§7.2.4, §7.2.14). */
 export function MemberTraining({ member }: { member: Member }) {
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       <PtCard member={member} />
       <PlansCard member={member} />
       <MeasurementsCard member={member} className="lg:col-span-2" />
@@ -124,13 +124,11 @@ function PtCard({ member }: { member: Member }) {
                     {s.pt_packages?.name ?? t('pt.title')}
                   </p>
                   <p className="text-caption text-ink-3">
-                    {[
+                    {dotJoin(
                       s.trainers?.name,
                       s.end_date && t('pt.validTill', { date: formatDate(s.end_date, 'd MMM') }),
                       formatRs(Number(s.price), settings.digit_grouping),
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')}
+                    )}
                   </p>
                 </div>
                 <p className="shrink-0 text-end">
@@ -362,12 +360,10 @@ function PlansCard({ member }: { member: Member }) {
         Apple,
         t('plansTab.diet'),
         d?.name,
-        [
-          d?.calories && t('plansTab.kcal', { value: d.calories }),
-          d?.protein && t('plansTab.protein', { value: d.protein }),
-        ]
-          .filter(Boolean)
-          .join(' · '),
+        dotJoin(
+          d?.calories ? t('plansTab.kcal', { value: d.calories }) : null,
+          d?.protein ? t('plansTab.protein', { value: d.protein }) : null,
+        ),
       )}
       <p className="text-caption text-ink-3">{t('plansTab.cardHint')}</p>
       {editing === 'workout' && (
@@ -761,10 +757,12 @@ function MeasurementsCard({ member, className }: { member: Member; className?: s
               <span className="w-24 shrink-0 text-ink-2 num">
                 {formatDate(m.measured_on, 'd MMM yy')}
               </span>
-              <span className="min-w-0 flex-1 truncate text-ink num" dir="ltr">
-                {FIELDS.filter((f) => m[f] !== null)
-                  .map((f) => `${t(`measure.short.${f}`)} ${m[f]}`)
-                  .join(' · ') || t('measure.photo')}
+              <span className="min-w-0 flex-1 truncate text-ink num">
+                {dotJoin(
+                  ...FIELDS.filter((f) => m[f] !== null).map(
+                    (f) => `${t(`measure.short.${f}`)} ${m[f]}`,
+                  ),
+                ) || t('measure.photo')}
               </span>
               {!readOnly && (
                 <Button
@@ -784,7 +782,7 @@ function MeasurementsCard({ member, className }: { member: Member; className?: s
         <Sheet
           open
           onClose={() => setViewing(null)}
-          title={`${member.full_name} · ${formatDate(viewed.measured_on, 'd MMM yyyy')}`}
+          title={dotJoin(member.full_name, formatDate(viewed.measured_on, 'd MMM yyyy'))}
         >
           <img
             src={viewedUrl}
