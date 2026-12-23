@@ -1,4 +1,3 @@
-import { FunctionsHttpError } from '@supabase/supabase-js'
 import i18n from './i18n'
 
 type ErrorLike = { message?: string; code?: string; status?: number; name?: string }
@@ -46,8 +45,9 @@ export function errorMessage(err: unknown): string {
  * from its JSON body, so `functionErrorMessage` can translate it.
  */
 export async function readFunctionError(err: unknown, name: string): Promise<never> {
-  if (err instanceof FunctionsHttpError) {
-    const res = err.context as Response
+  // By name, not instanceof: importing supabase-js here would weigh on the login page (§12).
+  if (err instanceof Error && err.name === 'FunctionsHttpError') {
+    const res = (err as Error & { context: Response }).context
     if (res.status === 404) throw new FunctionError('function_missing', name)
     const body = (await res.json().catch(() => ({}))) as { error?: string; message?: string }
     throw new FunctionError(body.error ?? 'generic', body.message ?? res.statusText)

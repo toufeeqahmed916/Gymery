@@ -256,7 +256,28 @@
 /* ------------------------------------------------------------------
  * 3D tactile buttons: top highlight, darker bottom edge, sink on press
  * ------------------------------------------------------------------ */
+/* One-shot chart motion (§6.5); reduced motion is handled in the base layer. */
+@keyframes bar-grow {
+  from {
+    width: 0;
+  }
+}
+@keyframes ring-draw {
+  from {
+    stroke-dashoffset: var(--circ);
+  }
+}
+
 @layer components {
+  .bar-grow {
+    animation: bar-grow 0.7s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    transition: width 0.4s ease-out;
+  }
+  .ring-draw {
+    animation: ring-draw 0.8s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    transition: stroke-dashoffset 0.4s ease-out;
+  }
+
   .btn-3d {
     position: relative;
     transition:

@@ -99,7 +99,6 @@
     "members": "{{count}} ممبرز",
     "messagesRow": "آج کے پیغامات",
     "messagesProgress": "{{total}} میں سے {{sent}} بھیجے",
-    "noMessages": "آج کوئی پیغام نہیں",
     "expiringInDays_one": "{{count}} دن میں ختم",
     "expiringInDays_other": "{{count}} دن میں ختم",
     "inactiveDays_one": "{{count}}+ دن سے غیر حاضر",
@@ -956,7 +955,7 @@
   "offline": {
     "banner_one": "آف لائن · {{count}} آئٹم بعد میں سنک ہوگا",
     "banner_other": "آف لائن · {{count}} آئٹمز بعد میں سنک ہوں گے",
-    "bannerNoItems": "آف لائن · چیک اِن اسی فون پر محفوظ ہو رہے ہیں",
+    "bannerNoItems": "آف لائن · محفوظ شدہ ڈیٹا دکھایا جا رہا ہے۔ چیک اِن، فیس اور نئے ممبر بعد میں سنک ہوں گے",
     "waiting_one": "{{count}} آئٹم سنک ہونے کا منتظر ہے",
     "waiting_other": "{{count}} آئٹمز سنک ہونے کے منتظر ہیں",
     "failed_one": "{{count}} آئٹم محفوظ نہیں ہو سکا",

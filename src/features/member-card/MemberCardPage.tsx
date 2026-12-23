@@ -45,7 +45,9 @@ export default function MemberCardPage() {
     <div className="min-h-dvh bg-bg text-ink">
       <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-5 pt-5 pb-10">
         {card.isPending && <CardSkeleton />}
-        {card.isError && <CardProblem error={card.error} onRetry={() => void card.refetch()} />}
+        {card.isLoadingError && (
+          <CardProblem error={card.error} onRetry={() => void card.refetch()} />
+        )}
         {card.data && <CardBody card={card.data} />}
       </div>
     </div>

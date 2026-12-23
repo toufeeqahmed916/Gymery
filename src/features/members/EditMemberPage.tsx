@@ -29,7 +29,7 @@ export default function EditMemberPage() {
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-5">
       <PageHeader title={t('members.editTitle')} onBack={back} />
       {detail.isPending && <p className="text-body text-ink-3">{t('common.loading')}</p>}
-      {detail.isError && <FormError message={errorMessage(detail.error)} />}
+      {detail.isLoadingError && <FormError message={errorMessage(detail.error)} />}
       {readOnly && <FormError message={t('app.readOnlyHint')} />}
       {detail.data && !readOnly && (
         <EditForm gymId={gym.id} member={detail.data.member} onDone={back} />

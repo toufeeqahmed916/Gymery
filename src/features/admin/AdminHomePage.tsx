@@ -124,7 +124,7 @@ export default function AdminHomePage() {
         />
 
         {gyms.isPending && <p className="py-6 text-center text-ink-3">{t('common.loading')}</p>}
-        {gyms.isError && (
+        {gyms.isLoadingError && (
           <p role="alert" className="py-6 text-center text-danger">
             {errorMessage(gyms.error)}
           </p>

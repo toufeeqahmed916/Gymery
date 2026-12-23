@@ -1,5 +1,4 @@
 import type { LucideIcon } from 'lucide-react'
-import { motion } from 'framer-motion'
 import { formatRs } from '@/lib/format'
 import { IconChip } from './Avatar'
 
@@ -27,13 +26,9 @@ export function CategoryBar({
           <span className="text-body font-semibold text-ink num">{formatRs(amount)}</span>
         </div>
         <div className="h-1.5 overflow-hidden rounded-full bg-surface-2" dir="ltr">
-          <motion.div
-            className="h-full rounded-full"
-            style={{ backgroundColor: color }}
-            initial={{ width: 0 }}
-            whileInView={{ width: `${Math.min(share, 1) * 100}%` }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+          <div
+            className="bar-grow h-full rounded-full"
+            style={{ backgroundColor: color, width: `${Math.min(share, 1) * 100}%` }}
           />
         </div>
       </div>

@@ -99,7 +99,7 @@ function TrainerList({ onEdit }: { onEdit: (t: Trainer | 'new') => void }) {
   const g = settings.digit_grouping
 
   if (trainers.isPending) return <p className="text-body text-ink-3">{t('common.loading')}</p>
-  if (trainers.isError) return <FormError message={errorMessage(trainers.error)} />
+  if (trainers.isLoadingError) return <FormError message={errorMessage(trainers.error)} />
   if (trainers.data.length === 0)
     return (
       <Card>
@@ -290,7 +290,7 @@ function PackageList({ onEdit }: { onEdit: (p: PtPackage | 'new') => void }) {
   const packages = usePtPackages(gym.id)
 
   if (packages.isPending) return <p className="text-body text-ink-3">{t('common.loading')}</p>
-  if (packages.isError) return <FormError message={errorMessage(packages.error)} />
+  if (packages.isLoadingError) return <FormError message={errorMessage(packages.error)} />
   if (packages.data.length === 0)
     return (
       <Card>

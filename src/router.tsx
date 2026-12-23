@@ -1,4 +1,6 @@
-import { createBrowserRouter } from 'react-router'
+import { createBrowserRouter, redirect, type RouteObject } from 'react-router'
+import { RouteError } from '@/components/shared/RouteError'
+import { SESSION_KEY } from '@/lib/persist'
 
 // Every route is code-split (CLAUDE.md §12: login route < 200 KB JS gzip).
 // Guards live in features/auth/session.ts (§11):
@@ -6,21 +8,30 @@ import { createBrowserRouter } from 'react-router'
 //   super admin → /admin · owner: setup_done=false → /setup, else /app
 const session = () => import('@/features/auth/session')
 
-export const router = createBrowserRouter([
+/**
+ * No saved session and no reset/recovery token in the URL: surely signed out, so the
+ * login page can open without waiting for supabase-js.
+ */
+const signedOut = () =>
+  !!SESSION_KEY &&
+  !localStorage.getItem(SESSION_KEY) &&
+  !/access_token|error_code|code=/.test(window.location.hash + window.location.search)
+
+const routes: RouteObject[] = [
   {
     path: '/',
-    loader: async () => (await session()).rootLoader(),
+    loader: async () => (signedOut() ? redirect('/login') : (await session()).rootLoader()),
   },
 
   // ---- public
   {
     path: '/login',
-    loader: async () => (await session()).guestLoader(),
+    loader: async () => (signedOut() ? null : (await session()).guestLoader()),
     lazy: () => import('@/features/auth/LoginPage').then((m) => ({ Component: m.default })),
   },
   {
     path: '/forgot',
-    loader: async () => (await session()).guestLoader(),
+    loader: async () => (signedOut() ? null : (await session()).guestLoader()),
     lazy: () => import('@/features/auth/ForgotPage').then((m) => ({ Component: m.default })),
   },
   {
@@ -192,4 +203,19 @@ export const router = createBrowserRouter([
     path: '*',
     lazy: () => import('@/components/shared/NotFoundPage').then((m) => ({ Component: m.default })),
   },
-])
+]
+
+let router: ReturnType<typeof createBrowserRouter> | undefined
+
+/** Created by main.tsx once saved data is restored: creating it starts the guards. */
+export function createAppRouter() {
+  router = createBrowserRouter([
+    { errorElement: <RouteError />, hydrateFallbackElement: <></>, children: routes },
+  ])
+  return router
+}
+
+/** Runs the guards again, e.g. when the gym's status changed since the last visit. */
+export function rerunGuards() {
+  void router?.revalidate()
+}

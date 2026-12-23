@@ -35,10 +35,10 @@ export function PaymentDetailSheet({
   const [voiding, setVoiding] = useState(false)
 
   if (!paymentId) return null
-  if (detail.isPending || detail.isError) {
+  if (detail.isPending || detail.isLoadingError) {
     return (
       <Sheet open onClose={onClose} title={t('payments.receipt.title')}>
-        {detail.isError ? (
+        {detail.isLoadingError ? (
           <FormError message={errorMessage(detail.error)} />
         ) : (
           <p className="text-body text-ink-3">{t('common.loading')}</p>

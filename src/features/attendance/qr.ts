@@ -55,6 +55,7 @@ export async function buildQrPdf(
   const [{ jsPDF }, logo] = await Promise.all([
     import('jspdf'),
     gym.logo_url ? imageAsPng(gym.logo_url) : Promise.resolve(null),
+    i18n.loadLanguages('en'),
   ])
   const t = i18n.getFixedT('en')
   const doc = new jsPDF({ unit: 'mm', format: 'a4', compress: true })

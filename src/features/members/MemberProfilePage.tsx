@@ -67,7 +67,7 @@ export default function MemberProfilePage() {
         onBack={() => void navigate('/app/members')}
       />
       {detail.isPending && <p className="text-body text-ink-3">{t('common.loading')}</p>}
-      {detail.isError && <FormError message={errorMessage(detail.error)} />}
+      {detail.isLoadingError && <FormError message={errorMessage(detail.error)} />}
       {detail.data === null && <FormError message={t('members.notFound')} />}
       {detail.data && <Profile detail={detail.data} />}
     </div>

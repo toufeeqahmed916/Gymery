@@ -99,7 +99,7 @@ function PtCard({ member }: { member: Member }) {
         }
       />
       {sales.isPending && <p className="text-body text-ink-3">{t('common.loading')}</p>}
-      {sales.isError && <p className="text-body text-danger">{t('errors.generic')}</p>}
+      {sales.isLoadingError && <p className="text-body text-danger">{t('errors.generic')}</p>}
       {sales.data?.length === 0 && <p className="text-body text-ink-3">{t('pt.none')}</p>}
       <ul className="flex flex-col gap-3">
         {sales.data?.map((s) => {
@@ -347,7 +347,7 @@ function PlansCard({ member }: { member: Member }) {
   return (
     <Card className="flex flex-col gap-3">
       <CardTitle icon={Apple} title={t('plansTab.title')} />
-      {plans.isError && <p className="text-body text-danger">{t('errors.generic')}</p>}
+      {plans.isLoadingError && <p className="text-body text-danger">{t('errors.generic')}</p>}
       {row(
         'workout',
         Dumbbell,
@@ -669,7 +669,7 @@ function MeasurementsCard({ member, className }: { member: Member; className?: s
         }
       />
       {list.isPending && <p className="text-body text-ink-3">{t('common.loading')}</p>}
-      {list.isError && <p className="text-body text-danger">{t('errors.generic')}</p>}
+      {list.isLoadingError && <p className="text-body text-danger">{t('errors.generic')}</p>}
       {rows.length === 0 && list.data && (
         <p className="text-body text-ink-3">{t('measure.none')}</p>
       )}

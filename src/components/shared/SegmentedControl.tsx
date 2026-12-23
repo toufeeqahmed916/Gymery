@@ -1,5 +1,3 @@
-import { motion } from 'framer-motion'
-import { useId } from 'react'
 import { cn } from '@/lib/cn'
 
 export type SegmentOption<T extends string> = { value: T; label: string }
@@ -18,12 +16,25 @@ export function SegmentedControl<T extends string>({
   label: string
   className?: string
 }) {
-  const id = useId()
+  const index = options.findIndex((o) => o.value === value)
   return (
     <fieldset
       aria-label={label}
-      className={cn('flex w-full min-w-0 rounded-full bg-surface-2 p-1', className)}
+      className={cn(
+        'relative grid w-full min-w-0 auto-cols-fr grid-flow-col rounded-full bg-surface-2 p-1',
+        className,
+      )}
     >
+      {index >= 0 && (
+        <span
+          aria-hidden="true"
+          style={{
+            width: `calc((100% - 0.5rem) / ${options.length})`,
+            insetInlineStart: `calc(0.25rem + (100% - 0.5rem) * ${index / options.length})`,
+          }}
+          className="absolute inset-y-1 rounded-full bg-surface shadow-[0_1px_2px_rgba(29,16,32,0.06),0_4px_12px_rgba(29,16,32,0.08)] transition-[inset-inline-start] duration-200 ease-out dark:bg-primary dark:shadow-none"
+        />
+      )}
       {options.map((o) => {
         const active = o.value === value
         return (
@@ -33,18 +44,11 @@ export function SegmentedControl<T extends string>({
             aria-pressed={active}
             onClick={() => onChange(o.value)}
             className={cn(
-              'relative min-h-10 flex-1 rounded-full px-3 text-body font-semibold transition-colors duration-200',
+              'relative min-h-10 min-w-0 rounded-full px-3 text-body font-semibold transition-colors duration-200',
               active ? 'text-ink dark:text-white' : 'text-ink-3 hover:text-ink-2',
             )}
           >
-            {active && (
-              <motion.span
-                layoutId={id}
-                transition={{ type: 'spring', stiffness: 500, damping: 40 }}
-                className="absolute inset-0 rounded-full bg-surface shadow-[0_1px_2px_rgba(29,16,32,0.06),0_4px_12px_rgba(29,16,32,0.08)] dark:bg-primary dark:shadow-none"
-              />
-            )}
-            <span className="relative">{o.label}</span>
+            {o.label}
           </button>
         )
       })}

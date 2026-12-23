@@ -22,7 +22,8 @@ export function LanguageToggle({ className }: { className?: string }) {
           className={cn(
             'min-h-11 rounded-full px-4 text-caption transition-colors duration-200',
             current === lang ? 'bg-surface text-ink shadow-card' : 'text-ink-3 hover:text-ink-2',
-            lang === 'ur' && 'font-urdu',
+            // The Urdu font is 160 KB: only used once Urdu is on, the phone's own font until then.
+            lang === 'ur' && current === 'ur' && 'font-urdu',
           )}
         >
           {t(`lang.${lang}`)}

@@ -33,7 +33,7 @@ export function PlanList({ gymId, readOnly }: { gymId: string; readOnly: boolean
   const [deleting, setDeleting] = useState<Plan | null>(null)
 
   if (plans.isPending) return <p className="text-body text-ink-3">{t('common.loading')}</p>
-  if (plans.isError) return <FormError message={errorMessage(plans.error)} />
+  if (plans.isLoadingError) return <FormError message={errorMessage(plans.error)} />
 
   return (
     <div className="flex flex-col gap-3">

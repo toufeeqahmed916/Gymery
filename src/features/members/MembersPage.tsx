@@ -107,7 +107,7 @@ export default function MembersPage() {
       </div>
 
       {members.isPending && <p className="text-body text-ink-3">{t('common.loading')}</p>}
-      {members.isError && <FormError message={errorMessage(members.error)} />}
+      {members.isLoadingError && <FormError message={errorMessage(members.error)} />}
 
       {all && all.length === 0 && (
         <Card>

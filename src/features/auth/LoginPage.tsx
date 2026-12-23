@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { ArrowRight, Store } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
@@ -10,10 +10,11 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Field, PasswordField } from '@/components/ui/input'
 import { errorMessage } from '@/lib/errors'
-import { supabase } from '@/lib/supabase'
 import { AuthShell, FormError } from './AuthShell'
 import { loginSchema, type LoginValues } from './schemas'
-import { homePath, refreshAuthState } from './session'
+
+// supabase-js (57 KB) loads behind the form, so the sign-in page itself opens fast (§12).
+const loadAuth = () => Promise.all([import('@/lib/supabase'), import('./session')])
 
 export default function LoginPage() {
   const { t } = useTranslation()
@@ -25,14 +26,17 @@ export default function LoginPage() {
     formState: { errors, isSubmitting },
   } = useForm<LoginValues>({ resolver: zodResolver(loginSchema) })
 
+  useEffect(() => void loadAuth().catch(() => {}), [])
+
   const onSubmit = async (values: LoginValues) => {
     setFormError(null)
-    const { error } = await supabase.auth.signInWithPassword(values)
-    if (error) {
-      setFormError(errorMessage(error))
-      return
-    }
     try {
+      const [{ supabase }, { homePath, refreshAuthState }] = await loadAuth()
+      const { error } = await supabase.auth.signInWithPassword(values)
+      if (error) {
+        setFormError(errorMessage(error))
+        return
+      }
       const state = await refreshAuthState()
       void navigate(homePath(state), { replace: true })
     } catch (err) {

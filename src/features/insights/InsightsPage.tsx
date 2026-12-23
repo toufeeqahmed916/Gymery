@@ -108,7 +108,7 @@ export default function InsightsPage() {
       {insights.isPending && (
         <div className="h-72 animate-pulse rounded-card bg-surface shadow-card" />
       )}
-      {insights.isError && <FormError message={errorMessage(insights.error)} />}
+      {insights.isLoadingError && <FormError message={errorMessage(insights.error)} />}
       {d && <InsightsBody d={d} period={period} range={range} grouping={g} />}
     </div>
   )

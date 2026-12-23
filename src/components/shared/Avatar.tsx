@@ -1,4 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
+import { useState } from 'react'
 import { cn } from '@/lib/cn'
 
 // Muted tints derived from the chart palette. Picked by a stable name hash.
@@ -34,11 +35,16 @@ export function Avatar({
   className?: string
 }) {
   const style = { width: size, height: size, fontSize: Math.round(size * 0.36) }
-  if (src) {
+  // Offline, or an expired photo link: fall back to initials, not a broken image.
+  const [failed, setFailed] = useState<string | null>(null)
+  if (src && src !== failed) {
     return (
       <img
         src={src}
         alt=""
+        loading="lazy"
+        decoding="async"
+        onError={() => setFailed(src)}
         style={style}
         className={cn('shrink-0 rounded-full object-cover', className)}
       />

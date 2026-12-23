@@ -76,7 +76,7 @@ Same stack as Estatery/Hostelry. Do not add paid services.
 | i18n | react-i18next — English + Urdu (RTL) |
 | Charts | Recharts (custom-styled to match the design) |
 | Dates | date-fns (+ date-fns-tz, timezone `Asia/Karachi`) |
-| Animations | Framer Motion (subtle only) |
+| Animations | CSS only, subtle (Framer Motion was removed: 50 KB for a few bars) |
 | PWA | vite-plugin-pwa (installable, offline shell) |
 | Offline queue | Dexie (IndexedDB) for check-ins and drafts made offline |
 | Backend | Supabase **free plan**: Postgres, Auth (sign-ups OFF), Storage, Edge Functions, pg_cron |
@@ -470,6 +470,7 @@ Core tables:
 - PWA: installable, app shell cached, `display: standalone`, theme colour `#35063E`, plum maskable icons.
 - Check-ins, new members and payments created offline go to a Dexie queue with a local id; sync on reconnect; show "Offline — 3 items will sync" banner. Server RPCs must be idempotent (client-generated UUIDs).
 - Member list cached for scanner lookup by `member_code`.
+- Last-seen gym data is saved on the device (`src/lib/persist.ts`, IndexedDB, 7 days): instant reloads and offline viewing. Never saved for the super admin, support mode or member cards; wiped on sign-out. Raise `VERSION` there when cached data changes shape.
 - Target: first load < 200 KB JS gzip for the login route (code-split by route), Lighthouse PWA + performance ≥ 90 on mid Android.
 
 ---

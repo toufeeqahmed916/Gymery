@@ -1,6 +1,7 @@
 import { queryOptions } from '@tanstack/react-query'
 import { redirect } from 'react-router'
 import i18n, { LANGUAGES, type Language } from '@/lib/i18n'
+import { SESSION_KEY, wipeCache } from '@/lib/persist'
 import { queryClient } from '@/lib/query-client'
 import { supabase } from '@/lib/supabase'
 import type { Tables } from '@/types/database'
@@ -17,7 +18,9 @@ export type AuthState = {
 }
 
 async function loadAuthState(): Promise<AuthState | null> {
-  const { data } = await supabase.auth.getSession()
+  const { data, error } = await supabase.auth.getSession()
+  // A token that could not be refreshed on a dead connection is not a sign-out.
+  if (error) throw error
   const user = data.session?.user
   if (!user) return null
 
@@ -37,10 +40,31 @@ export const authStateQuery = queryOptions({
   queryKey: authKeys.state,
   queryFn: loadAuthState,
   staleTime: 60_000,
-  networkMode: 'online',
 })
 
-export const getAuthState = () => queryClient.ensureQueryData(authStateQuery)
+/**
+ * Saved state first (instant, works offline). When it is old, checks the server in
+ * the background and re-runs the guards if this user now belongs somewhere else.
+ */
+export function getAuthState(): Promise<AuthState | null> {
+  const saved = queryClient.getQueryState<AuthState | null>(authKeys.state)
+  if (saved?.data && Date.now() - saved.dataUpdatedAt > 60_000) void recheckAuthState(saved.data)
+  return queryClient.ensureQueryData(authStateQuery)
+}
+
+let rechecking = false
+async function recheckAuthState(before: AuthState) {
+  if (rechecking || !navigator.onLine) return
+  rechecking = true
+  try {
+    const now = await refreshAuthState()
+    if (homePath(now) !== homePath(before)) (await import('@/router')).rerunGuards()
+  } catch (err) {
+    console.warn('auth refresh', err)
+  } finally {
+    rechecking = false
+  }
+}
 
 /** Re-reads the session, profile and gym (after sign-in, password change …). */
 export const refreshAuthState = () => queryClient.fetchQuery({ ...authStateQuery, staleTime: 0 })
@@ -49,7 +73,7 @@ export const refreshAuthState = () => queryClient.fetchQuery({ ...authStateQuery
 // awaiting its own calls inside this callback, so the refetch is deferred.
 supabase.auth.onAuthStateChange((event) => {
   if (event === 'SIGNED_OUT') {
-    queryClient.clear()
+    void wipeCache()
     return
   }
   if (event === 'SIGNED_IN' || event === 'USER_UPDATED') {
@@ -70,8 +94,10 @@ i18n.on('languageChanged', (lang) => {
 
 export async function signOut() {
   sessionStorage.removeItem('gymery.supportGym')
-  await supabase.auth.signOut()
-  queryClient.clear()
+  const { error } = await supabase.auth.signOut()
+  // Offline, supabase-js keeps the session: remove it here so the device is signed out.
+  if (error) localStorage.removeItem(SESSION_KEY)
+  await wipeCache()
 }
 
 // ---------------------------------------------------------------- routing

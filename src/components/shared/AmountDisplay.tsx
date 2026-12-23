@@ -1,4 +1,3 @@
-import { animate, useReducedMotion } from 'framer-motion'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/cn'
@@ -10,6 +9,8 @@ const sizeClass = {
   md: 'text-h1',
   sm: 'text-title',
 } as const
+
+const COUNT_UP_MS = 900
 
 /**
  * Big amount with the last digit group lighter: "Rs 2,48," + "600" at 60%.
@@ -31,18 +32,21 @@ export function AmountDisplay({
   className?: string
 }) {
   const { t } = useTranslation()
-  const reduce = useReducedMotion()
+  const [reduce] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
   const animated = countUp && !reduce
   const [shown, setShown] = useState(0)
 
   useEffect(() => {
     if (!animated) return
-    const controls = animate(0, value, {
-      duration: 0.9,
-      ease: [0.22, 1, 0.36, 1],
-      onUpdate: (v) => setShown(Math.round(v)),
-    })
-    return () => controls.stop()
+    let frame = 0
+    const start = performance.now()
+    const step = (now: number) => {
+      const p = Math.min(Math.max(now - start, 0) / COUNT_UP_MS, 1)
+      setShown(Math.round(value * (1 - (1 - p) ** 4)))
+      if (p < 1) frame = requestAnimationFrame(step)
+    }
+    frame = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(frame)
   }, [value, animated])
 
   const { head, tail } = splitAmount(animated ? shown : value, grouping)

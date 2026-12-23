@@ -1,5 +1,4 @@
 import { Bell, TrendingDown, TrendingUp } from 'lucide-react'
-import { motion } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/cn'
 import { AmountDisplay } from './AmountDisplay'
@@ -92,11 +91,9 @@ export function HeroCard({
           className="mx-auto mt-3 h-1.5 w-40 overflow-hidden rounded-full bg-white/15"
           aria-hidden="true"
         >
-          <motion.div
-            className="h-full rounded-full bg-white"
-            initial={{ width: 0 }}
-            animate={{ width: `${Math.min(progress, 1) * 100}%` }}
-            transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
+          <div
+            className="bar-grow h-full rounded-full bg-white"
+            style={{ width: `${Math.min(progress, 1) * 100}%` }}
           />
         </div>
       </div>

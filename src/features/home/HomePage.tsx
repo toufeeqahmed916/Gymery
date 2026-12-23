@@ -148,7 +148,7 @@ export default function HomePage() {
             messages.data
               ? queue.today > 0
                 ? t('home.messagesProgress', { sent: queue.sent, total: queue.today })
-                : t('home.noMessages')
+                : '0'
               : '–'
           }
           highlight={queue.toSend > 0}
@@ -214,7 +214,7 @@ export default function HomePage() {
         </div>
         {trend.data ? (
           <TrendChart data={trend.data.points} ariaLabel={t('home.trendTitle')} height={170} />
-        ) : trend.isError ? (
+        ) : trend.isLoadingError ? (
           <p className="grid h-[170px] place-items-center rounded-tile bg-surface-2 px-4 text-center text-body text-ink-3">
             {t('errors.generic')}
           </p>

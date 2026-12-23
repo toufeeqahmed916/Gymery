@@ -109,7 +109,7 @@ export default function LeadsPage() {
       </div>
 
       {leads.isPending && <p className="text-body text-ink-3">{t('common.loading')}</p>}
-      {leads.isError && <FormError message={errorMessage(leads.error)} />}
+      {leads.isLoadingError && <FormError message={errorMessage(leads.error)} />}
 
       {leads.data && list.length === 0 && (
         <Card>

@@ -11,6 +11,7 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
+      injectRegister: null, // src/lib/pwa.ts registers it (never on member card links)
       includeAssets: ['favicon.svg', 'favicon.ico', 'apple-touch-icon-180x180.png'],
       manifest: {
         name: 'Gymery',
@@ -36,9 +37,21 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
+        // Optional jsPDF parts the app never uses, and font subsets nobody here needs
+        globIgnores: ['**/{html2canvas,purify.es,index.es}-*.js', '**/*vietnamese*'],
         navigateFallback: '/index.html',
-        // Public member card links must always hit the network for fresh data
-        navigateFallbackDenylist: [/^\/api\//],
+        runtimeCaching: [
+          {
+            // Gym logos are public files: keep them for offline use
+            urlPattern: /\/storage\/v1\/object\/public\/logos\//,
+            handler: 'StaleWhileRevalidate',
+            options: {
+              cacheName: 'gym-logos',
+              expiration: { maxEntries: 20 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+        ],
       },
       devOptions: { enabled: false },
     }),

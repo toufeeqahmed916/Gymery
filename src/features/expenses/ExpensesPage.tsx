@@ -140,7 +140,7 @@ export default function ExpensesPage() {
       )}
 
       {expenses.isPending && <p className="text-body text-ink-3">{t('common.loading')}</p>}
-      {expenses.isError && <FormError message={errorMessage(expenses.error)} />}
+      {expenses.isLoadingError && <FormError message={errorMessage(expenses.error)} />}
       {expenses.data && list.length === 0 && (
         <Card>
           <EmptyState

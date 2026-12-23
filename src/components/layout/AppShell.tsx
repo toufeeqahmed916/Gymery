@@ -12,7 +12,7 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react'
-import { useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Outlet, useLocation, useNavigate } from 'react-router'
 import { Avatar } from '@/components/shared/Avatar'
@@ -25,6 +25,8 @@ import { useQueueSync } from '@/offline/queue'
 import { BottomNav } from './BottomNav'
 import { Sidebar } from './Sidebar'
 import { SubscriptionBanner } from './SubscriptionBanner'
+
+const OfflineWarmup = lazy(() => import('@/offline/OfflineWarmup'))
 
 type NavKey = 'home' | 'members' | 'insights' | 'more'
 
@@ -52,6 +54,13 @@ export default function AppShell() {
   const value = activeNav(pathname)
   // Offline items only replay for the signed-in owner (never in support mode).
   useQueueSync(gym.id, !support)
+
+  // After the first screen has settled, save the everyday lists for offline use.
+  const [warm, setWarm] = useState(false)
+  useEffect(() => {
+    const id = window.setTimeout(() => setWarm(navigator.onLine), 4_000)
+    return () => window.clearTimeout(id)
+  }, [])
 
   const items = [
     { value: 'home', label: t('nav.home'), icon: House },
@@ -113,6 +122,11 @@ export default function AppShell() {
           {!support && <OfflineBanner gymId={gym.id} />}
           <Outlet />
         </main>
+        {warm && !support && (
+          <Suspense fallback={null}>
+            <OfflineWarmup gymId={gym.id} canWrite={!readOnly} />
+          </Suspense>
+        )}
       </div>
 
       <BottomNav

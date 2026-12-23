@@ -99,7 +99,6 @@
     "members": "{{count}} members",
     "messagesRow": "Today's messages",
     "messagesProgress": "{{sent}} of {{total}} sent",
-    "noMessages": "Nothing to send today",
     "expiringInDays_one": "Expiring in {{count}} day",
     "expiringInDays_other": "Expiring in {{count}} days",
     "inactiveDays_one": "Inactive {{count}}+ day",
@@ -956,7 +955,7 @@
   "offline": {
     "banner_one": "Offline · {{count}} item will sync",
     "banner_other": "Offline · {{count}} items will sync",
-    "bannerNoItems": "Offline · check-ins are saved on this phone",
+    "bannerNoItems": "Offline · showing saved data. Check-ins, fees and new members sync later",
     "waiting_one": "{{count}} item waiting to sync",
     "waiting_other": "{{count}} items waiting to sync",
     "failed_one": "{{count}} item could not be saved",

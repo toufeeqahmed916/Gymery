@@ -1,6 +1,14 @@
-import { motion } from 'framer-motion'
+import type { CSSProperties } from 'react'
 import { cn } from '@/lib/cn'
 import { formatNumber } from '@/lib/format'
+
+/** The arc draws itself in once (`.ring-draw` in globals.css). */
+const arc = (circ: number, share: number, delay = 0) =>
+  ({
+    '--circ': circ,
+    strokeDashoffset: circ * (1 - share),
+    animationDelay: `${delay}s`,
+  }) as CSSProperties
 
 export type RingSegment = { label: string; value: number; color: string }
 
@@ -42,7 +50,8 @@ export function RingChart({
                   stroke="var(--surface-2)"
                   strokeWidth={stroke}
                 />
-                <motion.circle
+                <circle
+                  className="ring-draw"
                   cx={c}
                   cy={c}
                   r={r}
@@ -51,10 +60,7 @@ export function RingChart({
                   strokeWidth={stroke}
                   strokeLinecap="round"
                   strokeDasharray={circ}
-                  initial={{ strokeDashoffset: circ }}
-                  whileInView={{ strokeDashoffset: circ * (1 - Math.max(share, 0.02)) }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.9, delay: i * 0.08, ease: [0.22, 1, 0.36, 1] }}
+                  style={arc(circ, Math.max(share, 0.02), i * 0.08)}
                 />
               </g>
             )
@@ -119,7 +125,8 @@ export function ProgressRing({
           stroke={trackColor}
           strokeWidth={stroke}
         />
-        <motion.circle
+        <circle
+          className="ring-draw"
           cx={size / 2}
           cy={size / 2}
           r={r}
@@ -128,9 +135,7 @@ export function ProgressRing({
           strokeWidth={stroke}
           strokeLinecap="round"
           strokeDasharray={circ}
-          initial={{ strokeDashoffset: circ }}
-          animate={{ strokeDashoffset: circ * (1 - Math.min(Math.max(value, 0), 1)) }}
-          transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
+          style={arc(circ, Math.min(Math.max(value, 0), 1))}
         />
       </svg>
       <div className="absolute inset-0 grid place-items-center">{children}</div>

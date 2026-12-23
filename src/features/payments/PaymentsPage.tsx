@@ -185,7 +185,7 @@ export default function PaymentsPage() {
         ]}
       />
 
-      {payments.isError && <FormError message={errorMessage(payments.error)} />}
+      {payments.isLoadingError && <FormError message={errorMessage(payments.error)} />}
 
       {tab === 'pending' ? (
         <PendingList
