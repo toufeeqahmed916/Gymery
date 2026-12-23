@@ -116,6 +116,12 @@ export type ExpenseRow = GymOwned & {
   receipt_url: string | null
 }
 
+export type AddonRow = GymOwned & {
+  name: string
+  price: number
+  active: boolean
+}
+
 export type PtPackageRow = GymOwned & {
   name: string
   sessions: number
@@ -446,6 +452,7 @@ export type Database = {
         'gym_id' | 'category' | 'amount',
         'category' | 'amount' | 'spent_on' | 'note' | 'receipt_url'
       >
+      addons: GymTable<AddonRow, 'gym_id' | 'name' | 'price', 'name' | 'price' | 'active'>
       pt_packages: GymTable<
         PtPackageRow,
         'gym_id' | 'name' | 'sessions' | 'price' | 'validity_days',
@@ -550,6 +557,11 @@ export type Database = {
         Args: { p_member_id: string; p_referred_by?: string | null; p_lead_id?: string | null }
         Returns: undefined
       }
+      rpc_sell_addon: {
+        Args: { p_id: string; p_member_id: string; p_addon_id: string; p_price?: number | null }
+        Returns: Json
+      }
+      rpc_cancel_addon: { Args: { p_invoice_id: string }; Returns: undefined }
       rpc_sell_pt: {
         Args: {
           p_id: string

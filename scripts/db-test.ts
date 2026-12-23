@@ -1214,6 +1214,144 @@ async function main() {
     assert.equal(c.member.phone, undefined)
   })
 
+  await test('add-ons: sale is one product invoice, retry does not charge twice, undo only if unpaid', async () => {
+    const addon = await as('authenticated', ownerA, () =>
+      one<{ id: string }>(
+        `insert into public.addons (gym_id, name, price) values ($1, 'Locker', 500) returning id`,
+        [gymA],
+      ),
+    )
+    const sell = (id: string, price: number | null = null) =>
+      as('authenticated', ownerA, () =>
+        one<{ r: { invoice_id: string; replayed: boolean } }>(
+          `select public.rpc_sell_addon($1, $2, $3, $4) r`,
+          [id, memberA, addon.id, price],
+        ),
+      )
+    const s1 = '00000000-0000-4000-8000-0000000000b1'
+    const s2 = '00000000-0000-4000-8000-0000000000b2'
+    assert.equal((await sell(s1)).r.replayed, false)
+    assert.equal((await sell(s1)).r.replayed, true)
+    await sell(s2, 350)
+    const inv = await rows<{ id: string; type: string; description: string; balance: string }>(
+      `select id, type, description, balance from public.invoices where id in ($1, $2) order by id`,
+      [s1, s2],
+    )
+    assert.deepEqual(
+      inv.map((i) => [i.type, i.description, Number(i.balance)]),
+      [
+        ['product', 'Locker', 500],
+        ['product', 'Locker', 350],
+      ],
+    )
+    await as('authenticated', ownerA, () =>
+      db.query(`select public.rpc_collect_payment($1, $2, 200, 'cash', $3)`, [
+        '00000000-0000-4000-8000-0000000000b3',
+        memberA,
+        s1,
+      ]),
+    )
+    await assert.rejects(
+      () => as('authenticated', ownerA, () => db.query(`select public.rpc_cancel_addon($1)`, [s1])),
+      /charge_has_payments/,
+    )
+    await as('authenticated', ownerA, () => db.query(`select public.rpc_cancel_addon($1)`, [s2]))
+    assert.equal((await rows(`select 1 from public.invoices where id = $1`, [s2])).length, 0)
+
+    // membership fees cannot be removed this way
+    const fee = await one<{ id: string }>(
+      `select id from public.invoices where gym_id = $1 and type = 'membership' limit 1`,
+      [gymA],
+    )
+    await assert.rejects(
+      () =>
+        as('authenticated', ownerA, () => db.query(`select public.rpc_cancel_addon($1)`, [fee.id])),
+      /charge_not_found/,
+    )
+    await assert.rejects(() => sell('00000000-0000-4000-8000-0000000000b4', 0), /invalid_amount/)
+
+    // another gym: cannot see, sell, or undo; anonymous: nothing at all
+    await as('authenticated', ownerB, async () => {
+      assert.equal((await rows(`select 1 from public.addons where id = $1`, [addon.id])).length, 0)
+    })
+    await assert.rejects(
+      () =>
+        as('authenticated', ownerB, () =>
+          db.query(`select public.rpc_sell_addon(gen_random_uuid(), $1, $2)`, [memberA, addon.id]),
+        ),
+      /addon_not_found/,
+    )
+    await assert.rejects(
+      () => as('authenticated', ownerB, () => db.query(`select public.rpc_cancel_addon($1)`, [s1])),
+      /charge_not_found/,
+    )
+    await assert.rejects(
+      () =>
+        as('authenticated', ownerB, () =>
+          db.query(`insert into public.addons (gym_id, name, price) values ($1, 'X', 1)`, [gymA]),
+        ),
+      /row-level security/,
+    )
+    await assert.rejects(
+      () => as('anon', null, () => db.query(`select * from public.addons`)),
+      /permission denied/,
+    )
+    await assert.rejects(
+      () =>
+        as('anon', null, () =>
+          db.query(`select public.rpc_sell_addon(gen_random_uuid(), $1, $2)`, [memberA, addon.id]),
+        ),
+      /permission denied/,
+    )
+
+    // read-only gym: no add-ons, no sales
+    await db.query(`update public.gyms set status = 'read_only' where id = $1`, [gymA])
+    try {
+      await assert.rejects(() => sell('00000000-0000-4000-8000-0000000000b5'), /gym_read_only/)
+      await assert.rejects(
+        () =>
+          as('authenticated', ownerA, () =>
+            db.query(`insert into public.addons (gym_id, name, price) values ($1, 'X', 1)`, [gymA]),
+          ),
+        /row-level security/,
+      )
+    } finally {
+      await db.query(`update public.gyms set status = 'active' where id = $1`, [gymA])
+    }
+  })
+
+  await test('progress photos: own folder only, private, never on the member card', async () => {
+    const id = '00000000-0000-4000-8000-0000000000c1'
+    const path = `${gymA}/progress/${id}.webp`
+    await as('authenticated', ownerA, async () => {
+      await db.query(`insert into storage.objects (bucket_id, name) values ('member-photos', $1)`, [
+        path,
+      ])
+      await db.query(
+        `insert into public.measurements (id, gym_id, member_id, weight_kg, photo_url)
+         values ($1, $2, $3, 77, $4)`,
+        [id, gymA, memberA, path],
+      )
+    })
+    await assert.rejects(
+      () =>
+        as('authenticated', ownerA, () =>
+          db.query(
+            `insert into public.measurements (gym_id, member_id, photo_url) values ($1, $2, $3)`,
+            [gymA, memberA, `${gymB}/progress/x.webp`],
+          ),
+        ),
+      /measurements_photo_own_gym/,
+    )
+    await as('authenticated', ownerB, async () => {
+      assert.equal((await rows(`select 1 from storage.objects where name = $1`, [path])).length, 0)
+    })
+    const card = await as('service_role', null, () =>
+      one<{ c: unknown }>(`select public.get_member_card($1) c`, [tokenA]),
+    )
+    assert.ok(!JSON.stringify(card.c).includes('/progress/'))
+  })
+
   await test('all-gyms job runs', async () => {
     await db.query(`select public.generate_all_message_queues()`)
   })

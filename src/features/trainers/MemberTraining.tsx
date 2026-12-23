@@ -1,15 +1,17 @@
 import {
   Apple,
+  Camera,
   Dumbbell,
   Minus,
   Pencil,
   Plus,
   Ruler,
   Trash2,
+  X,
   Undo2,
   type LucideIcon,
 } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
@@ -20,11 +22,11 @@ import { ConfirmSheet, Sheet } from '@/components/ui/dialog'
 import { Field, SelectField, TextAreaField } from '@/components/ui/input'
 import { useOwnerGym } from '@/features/app/owner'
 import { FormError } from '@/features/auth/AuthShell'
-import { useTrainers } from '@/features/members/api'
+import { usePhotoUrls, useTrainers } from '@/features/members/api'
 import { cn } from '@/lib/cn'
 import { errorMessage } from '@/lib/errors'
 import { formatDate, formatRs, todayPK } from '@/lib/format'
-import type { PlanBlock } from '@/types/database'
+import type { MeasurementRow, PlanBlock } from '@/types/database'
 import {
   readBlocks,
   useAddMeasurement,
@@ -648,10 +650,20 @@ function MeasurementsCard({ member, className }: { member: Member; className?: s
   const list = useMeasurements(gym.id, member.id)
   const remove = useDeleteMeasurement(gym.id, member.id)
   const [adding, setAdding] = useState(false)
-  const [deleting, setDeleting] = useState<string | null>(null)
+  const [deleting, setDeleting] = useState<MeasurementRow | null>(null)
+  const [viewing, setViewing] = useState<string | null>(null)
   const rows = list.data ?? []
-  const latest = rows[0]
-  const first = rows.at(-1)
+  const shown = rows.slice(0, 6)
+  // Newest first; the oldest photo stays reachable for a before / after look.
+  const withPhoto = rows.filter((m) => m.photo_url)
+  const photoRows =
+    withPhoto.length > 8 ? [...withPhoto.slice(0, 7), withPhoto[withPhoto.length - 1]!] : withPhoto
+  const photos = usePhotoUrls(
+    gym.id,
+    photoRows.map((m) => m.photo_url),
+  )
+  const viewed = photoRows.find((m) => m.id === viewing)
+  const viewedUrl = viewed?.photo_url ? photos.data?.[viewed.photo_url] : undefined
   const weights = [...rows].reverse().filter((m) => m.weight_kg !== null)
 
   return (
@@ -673,13 +685,15 @@ function MeasurementsCard({ member, className }: { member: Member; className?: s
       {rows.length === 0 && list.data && (
         <p className="text-body text-ink-3">{t('measure.none')}</p>
       )}
-      {latest && (
+      {rows.length > 0 && (
         <dl className="grid grid-cols-3 gap-2 sm:grid-cols-5">
           {FIELDS.map((f) => {
-            const v = latest[f]
+            // Last and first known value: an entry may hold only a photo or only the weight.
+            const known = rows.filter((m) => m[f] !== null)
+            const v = known[0]?.[f] ?? null
             const change =
-              v !== null && first && first !== latest && first[f] !== null
-                ? Math.round((v - (first[f] as number)) * 10) / 10
+              v !== null && known.length > 1
+                ? Math.round((v - (known[known.length - 1]?.[f] ?? v)) * 10) / 10
                 : null
             return (
               <div key={f} className="rounded-tile bg-surface-2 p-2.5 text-center">
@@ -709,9 +723,40 @@ function MeasurementsCard({ member, className }: { member: Member; className?: s
           }))}
         />
       )}
+      {photoRows.length > 0 && (
+        <div className="flex flex-col gap-2">
+          <p className="text-caption font-semibold text-ink-2">{t('measure.photos')}</p>
+          <ul className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+            {photoRows.map((m) => {
+              const url = m.photo_url ? photos.data?.[m.photo_url] : undefined
+              const date = formatDate(m.measured_on, 'd MMM yy')
+              return (
+                <li key={m.id} className="shrink-0">
+                  <button
+                    type="button"
+                    disabled={!url}
+                    onClick={() => setViewing(m.id)}
+                    aria-label={t('measure.openPhoto', { date })}
+                    className="flex flex-col items-center gap-1 rounded-tile"
+                  >
+                    <span className="grid h-28 w-21 place-items-center overflow-hidden rounded-tile bg-surface-2 text-ink-3">
+                      {url ? (
+                        <img src={url} alt="" loading="lazy" className="size-full object-cover" />
+                      ) : (
+                        <Camera size={18} aria-hidden="true" />
+                      )}
+                    </span>
+                    <span className="text-[11px] text-ink-3 num">{date}</span>
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+      )}
       {rows.length > 0 && (
         <ul className="flex flex-col divide-y divide-border">
-          {rows.slice(0, 6).map((m) => (
+          {shown.map((m) => (
             <li key={m.id} className="flex items-center gap-3 py-2 text-body">
               <span className="w-24 shrink-0 text-ink-2 num">
                 {formatDate(m.measured_on, 'd MMM yy')}
@@ -719,14 +764,14 @@ function MeasurementsCard({ member, className }: { member: Member; className?: s
               <span className="min-w-0 flex-1 truncate text-ink num" dir="ltr">
                 {FIELDS.filter((f) => m[f] !== null)
                   .map((f) => `${t(`measure.short.${f}`)} ${m[f]}`)
-                  .join(' · ')}
+                  .join(' · ') || t('measure.photo')}
               </span>
               {!readOnly && (
                 <Button
                   variant="ghost"
                   size="icon"
                   aria-label={t('measure.delete')}
-                  onClick={() => setDeleting(m.id)}
+                  onClick={() => setDeleting(m)}
                 >
                   <Trash2 size={15} aria-hidden="true" />
                 </Button>
@@ -734,6 +779,19 @@ function MeasurementsCard({ member, className }: { member: Member; className?: s
             </li>
           ))}
         </ul>
+      )}
+      {viewed && viewedUrl && (
+        <Sheet
+          open
+          onClose={() => setViewing(null)}
+          title={`${member.full_name} · ${formatDate(viewed.measured_on, 'd MMM yyyy')}`}
+        >
+          <img
+            src={viewedUrl}
+            alt={t('measure.photo')}
+            className="max-h-[70dvh] w-full rounded-tile object-contain"
+          />
+        </Sheet>
       )}
       {adding && <MeasurementSheet member={member} onClose={() => setAdding(false)} />}
       <ConfirmSheet
@@ -760,6 +818,8 @@ function MeasurementSheet({ member, onClose }: { member: Member; onClose: () => 
   const { t } = useTranslation()
   const { gym } = useOwnerGym()
   const add = useAddMeasurement(gym.id, member.id)
+  const [id] = useState(() => crypto.randomUUID())
+  const [photo, setPhoto] = useState<File | null>(null)
   const [date, setDate] = useState(todayPK())
   const [values, setValues] = useState<Record<(typeof FIELDS)[number], string>>({
     weight_kg: '',
@@ -775,20 +835,23 @@ function MeasurementSheet({ member, onClose }: { member: Member; onClose: () => 
     const parsed = Object.fromEntries(
       FIELDS.map((f) => [f, values[f].trim() ? Number(values[f]) : null]),
     ) as Record<(typeof FIELDS)[number], number | null>
-    if (FIELDS.every((f) => parsed[f] === null)) return setError(t('measure.needOne'))
+    if (!photo && FIELDS.every((f) => parsed[f] === null)) return setError(t('measure.needOne'))
     if (
       FIELDS.some((f) => parsed[f] !== null && !(Number(parsed[f]) > 0 && Number(parsed[f]) < 1000))
     )
       return setError(t('form.numberInvalid'))
     setError(null)
     const v: MeasurementValues = { measured_on: date, ...parsed, note: note.trim() || null }
-    add.mutate(v, {
-      onSuccess: () => {
-        toast.success(t('settings.saved'))
-        onClose()
+    add.mutate(
+      { id, values: v, photo },
+      {
+        onSuccess: () => {
+          toast.success(t('settings.saved'))
+          onClose()
+        },
+        onError: (e) => setError(errorMessage(e)),
       },
-      onError: (e) => setError(errorMessage(e)),
-    })
+    )
   }
 
   return (
@@ -820,11 +883,65 @@ function MeasurementSheet({ member, onClose }: { member: Member; onClose: () => 
           value={note}
           onChange={(e) => setNote(e.target.value)}
         />
+        <ProgressPhotoPicker file={photo} onChange={setPhoto} />
         {error && <FormError message={error} />}
         <Button size="lg" block disabled={add.isPending} onClick={submit}>
-          {t('common.save')}
+          {add.isPending ? t('settings.saving') : t('common.save')}
         </Button>
       </div>
     </Sheet>
+  )
+}
+
+function ProgressPhotoPicker({
+  file,
+  onChange,
+}: {
+  file: File | null
+  onChange: (f: File | null) => void
+}) {
+  const { t } = useTranslation()
+  const input = useRef<HTMLInputElement>(null)
+  const preview = useMemo(() => (file ? URL.createObjectURL(file) : null), [file])
+  useEffect(() => () => void (preview && URL.revokeObjectURL(preview)), [preview])
+
+  return (
+    <div className="flex flex-col gap-1.5">
+      <span className="text-caption text-ink-2">
+        {t('measure.photo')} ({t('common.optional')})
+      </span>
+      <div className="flex items-center gap-3">
+        {preview && (
+          <span className="relative shrink-0">
+            <img src={preview} alt="" className="h-28 w-21 rounded-tile object-cover" />
+            <button
+              type="button"
+              onClick={() => onChange(null)}
+              aria-label={t('members.form.removePhoto')}
+              className="absolute -end-3 -top-3 grid size-11 place-items-center"
+            >
+              <span className="grid size-7 place-items-center rounded-full bg-surface text-ink shadow-card">
+                <X size={14} aria-hidden="true" />
+              </span>
+            </button>
+          </span>
+        )}
+        <Button variant="secondary" className="flex-1" onClick={() => input.current?.click()}>
+          <Camera size={16} aria-hidden="true" />
+          {preview ? t('members.form.changePhoto') : t('members.form.addPhoto')}
+        </Button>
+      </div>
+      <p className="text-caption text-ink-3">{t('measure.photoHint')}</p>
+      <input
+        ref={input}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={(e) => {
+          onChange(e.target.files?.[0] ?? null)
+          e.target.value = ''
+        }}
+      />
+    </div>
   )
 }

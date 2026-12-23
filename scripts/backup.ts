@@ -29,6 +29,7 @@ const TABLES = [
   'leads',
   'message_templates',
   'message_queue',
+  'addons',
   'pt_packages',
   'pt_sales',
   'pt_sessions',

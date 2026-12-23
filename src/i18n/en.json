@@ -199,7 +199,7 @@
       "membership": "Membership",
       "admission": "Admission",
       "pt": "Personal training",
-      "product": "Product",
+      "product": "Add-on",
       "other": "Other"
     },
     "duesTitle": "Dues",
@@ -307,7 +307,7 @@
     "pt": "Personal training",
     "cardio": "Cardio only",
     "title": "Plans",
-    "subtitle": "Membership plans and fees",
+    "subtitle": "Membership plans, fees and add-ons",
     "add": "Add plan",
     "addTitle": "New plan",
     "editTitle": "Edit plan",
@@ -520,7 +520,10 @@
       "membership_has_freezes": "Remove the freeze before changing the plan.",
       "invalid_discount": "The discount is more than the plan price.",
       "too_many_rows": "Too many rows in one file (max 2000).",
-      "trainer_not_found": "That trainer no longer exists."
+      "trainer_not_found": "That trainer no longer exists.",
+      "addon_not_found": "That add-on is no longer on sale.",
+      "charge_not_found": "This charge no longer exists.",
+      "charge_has_payments": "A payment was already recorded for this add-on, so it can’t be removed."
     },
     "dbUpdateNeeded": "This needs a database update that hasn’t been installed yet. Ask Gymery support."
   },
@@ -919,7 +922,7 @@
       "membership": "Membership",
       "admission": "Admission",
       "pt": "Personal training",
-      "product": "Product",
+      "product": "Add-on",
       "other": "Other"
     },
     "empty": "No payments this month",
@@ -1277,8 +1280,8 @@
     "none": "No measurements yet.",
     "delete": "Delete measurement",
     "deleteTitle": "Delete this measurement?",
-    "deleteBody": "This cannot be undone.",
-    "needOne": "Enter at least one measurement",
+    "deleteBody": "The numbers and the photo are removed. This cannot be undone.",
+    "needOne": "Enter a measurement or add a photo",
     "kg": "{{value}} kg",
     "weightChart": "Weight over time",
     "fields": {
@@ -1301,7 +1304,11 @@
       "chest": "in",
       "waist": "in",
       "arms": "in"
-    }
+    },
+    "photo": "Progress photo",
+    "photos": "Progress photos",
+    "openPhoto": "Open photo of {{date}}",
+    "photoHint": "Private: it stays in your gym’s account, never on the member’s card."
   },
   "plansTab": {
     "title": "Workout & diet",
@@ -1394,5 +1401,32 @@
     "noPackages": "No PT packages yet",
     "noPackagesBody": "Create packages like 12 sessions in 30 days, then sell them from a member's profile.",
     "packageLine": "{{sessions}} sessions · {{days}} days"
+  },
+  "addons": {
+    "title": "Add-ons",
+    "one": "Add-on",
+    "tabs": {
+      "plans": "Membership plans"
+    },
+    "add": "New add-on",
+    "edit": "Edit add-on",
+    "editLabel": "Edit {{name}}",
+    "name": "Add-on name",
+    "namePlaceholder": "e.g. Locker, Steam, Protein shake",
+    "active": "Available to sell",
+    "off": "Not for sale now",
+    "empty": "No add-ons yet",
+    "emptyBody": "Add extras like a locker, steam or a protein shake, then sell them from a member’s profile.",
+    "deleteTitle": "Delete add-on?",
+    "deleteBody": "Delete “{{name}}”? Past sales and payments stay as they are.",
+    "deleted": "Add-on deleted",
+    "sell": "Sell add-on",
+    "sellTitle": "Sell add-on · {{name}}",
+    "noneToSell": "No add-ons to sell yet. Create one first.",
+    "remove": "Remove",
+    "removeLabel": "Remove {{name}} from dues",
+    "removeTitle": "Remove this add-on?",
+    "removeBody": "“{{name}}” will be taken off this member’s dues. Nothing was paid for it yet.",
+    "removed": "Add-on removed"
   }
 }

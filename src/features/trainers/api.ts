@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { gymKeys } from '@/features/app/owner'
+import { gymKeys, useInvalidateMemberMoney } from '@/features/app/owner'
+import { compressImage } from '@/lib/image'
 import { supabase } from '@/lib/supabase'
 import type { Json, PlanBlock, PtSaleRow, TablesUpdate } from '@/types/database'
 export { readBlocks } from '@/lib/blocks'
@@ -137,18 +138,6 @@ export function useMemberPt(gymId: string, memberId: string) {
       })[]
     },
   })
-}
-
-/** Selling PT adds a 'pt' invoice: dues, Home and Insights all change. */
-function useInvalidateMemberMoney(gymId: string, memberId: string) {
-  const qc = useQueryClient()
-  return () =>
-    Promise.all([
-      qc.invalidateQueries({ queryKey: gymKeys.member(gymId, memberId) }),
-      qc.invalidateQueries({ queryKey: gymKeys.members(gymId) }),
-      qc.invalidateQueries({ queryKey: [...gymKeys.all(gymId), 'dashboard'] }),
-      qc.invalidateQueries({ queryKey: [...gymKeys.all(gymId), 'payments'] }),
-    ])
 }
 
 export function useSellPt(gymId: string, memberId: string) {
@@ -325,14 +314,34 @@ export type MeasurementValues = {
   note: string | null
 }
 
+/** Private, and only ever shown inside the owner app (never on the member card). */
+async function uploadProgressPhoto(gymId: string, measurementId: string, file: File) {
+  const blob = await compressImage(file, 'photo')
+  const path = `${gymId}/progress/${measurementId}.webp`
+  const { error } = await supabase.storage
+    .from('member-photos')
+    .upload(path, blob, { contentType: 'image/webp', upsert: true })
+  if (error) throw error
+  return path
+}
+
+async function removeProgressPhoto(path: string) {
+  const { error } = await supabase.storage.from('member-photos').remove([path])
+  if (error) console.warn('remove progress photo', error)
+}
+
+/** `id` is made by the form, so trying again after a lost connection saves it only once. */
 export function useAddMeasurement(gymId: string, memberId: string) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async (v: MeasurementValues) => {
+    mutationFn: async (input: { id: string; values: MeasurementValues; photo: File | null }) => {
+      const { id, values, photo } = input
+      const photo_url = photo ? await uploadProgressPhoto(gymId, id, photo) : null
       const { error } = await supabase
         .from('measurements')
-        .insert({ ...v, gym_id: gymId, member_id: memberId })
-      if (error) throw error
+        .insert({ ...values, id, photo_url, gym_id: gymId, member_id: memberId })
+      // 23505: the first try did reach the database
+      if (error && error.code !== '23505') throw error
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: trainerKeys.measurements(gymId, memberId) }),
   })
@@ -341,9 +350,10 @@ export function useAddMeasurement(gymId: string, memberId: string) {
 export function useDeleteMeasurement(gymId: string, memberId: string) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await supabase.from('measurements').delete().eq('id', id)
+    mutationFn: async (m: { id: string; photo_url: string | null }) => {
+      const { error } = await supabase.from('measurements').delete().eq('id', m.id)
       if (error) throw error
+      if (m.photo_url) await removeProgressPhoto(m.photo_url)
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: trainerKeys.measurements(gymId, memberId) }),
   })

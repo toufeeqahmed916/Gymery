@@ -165,6 +165,18 @@ HeroCard, StatTile, SegmentedControl, AmountDisplay, TrendChart, CategoryBar, Ri
 4. WhatsApp tests only to your own numbers (lead follow-up button).
 5. Commit + push.
 
+## Before launch · step 3 — add-ons and progress photos
+
+- Plans → Add-ons: extras like a locker, steam or a shake. Sell from the member profile, collect like any fee; an add-on sold by mistake can be removed while unpaid.
+- Measurements can carry a private progress photo (never on the member card).
+
+**Your steps:**
+
+1. SQL Editor → run `supabase/migrations/20261225001600_addons_photos.sql` (one query), then `notify pgrst, 'reload schema';`.
+2. No Edge Function redeploy, no new bucket, no env change.
+3. Test: Plans → Add-ons, member profile → Sell add-on → Collect fee, Measurements → Add with a photo.
+4. Commit + push.
+
 ## Phase 9 — Vercel deployment
 
 - Vercel project linked to GitHub, env vars (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_SALES_WHATSAPP`, `VITE_APP_URL`), SPA rewrites, preview deploys per branch.

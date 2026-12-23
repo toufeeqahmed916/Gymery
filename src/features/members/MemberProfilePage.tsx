@@ -7,7 +7,9 @@ import {
   RefreshCw,
   Repeat,
   ScanLine,
+  ShoppingBag,
   Snowflake,
+  Trash2,
   UserCheck,
   UserX,
   Wallet,
@@ -30,7 +32,8 @@ import { Card, SectionHeader } from '@/components/ui/card'
 import { ConfirmSheet } from '@/components/ui/dialog'
 import { useOwnerGym } from '@/features/app/owner'
 import { FormError } from '@/features/auth/AuthShell'
-import { usePlans } from '@/features/plans/api'
+import { useCancelAddon, usePlans } from '@/features/plans/api'
+import { SellAddonSheet } from '@/features/plans/SellAddonSheet'
 import { cn } from '@/lib/cn'
 import { errorMessage } from '@/lib/errors'
 import { daysLeft, formatDate, formatPhonePK, formatRs, formatTime, todayPK } from '@/lib/format'
@@ -50,7 +53,7 @@ import { useWelcomeText } from './hooks'
 import { MemberTraining } from '@/features/trainers/MemberTraining'
 
 type Tab = 'payments' | 'attendance' | 'notes'
-type SheetKind = 'renew' | 'change' | 'freeze' | 'token' | 'active' | 'unfreeze' | null
+type SheetKind = 'renew' | 'change' | 'freeze' | 'token' | 'active' | 'unfreeze' | 'addon' | null
 
 /** §7.2.4 Member profile. */
 export default function MemberProfilePage() {
@@ -87,6 +90,8 @@ function Profile({ detail }: { detail: MemberDetail }) {
   const unfreeze = useUnfreeze(gym.id, member.id)
   const [tab, setTab] = useState<Tab>('payments')
   const [sheet, setSheet] = useState<SheetKind>(null)
+  const [removingAddon, setRemovingAddon] = useState<{ id: string; name: string } | null>(null)
+  const cancelAddon = useCancelAddon(gym.id, member.id)
   const [receiptId, setReceiptId] = useState<string | null>(null)
   const openReceipt = (id: string) => setReceiptId(id)
 
@@ -259,7 +264,10 @@ function Profile({ detail }: { detail: MemberDetail }) {
               {openInvoices.map((i) => (
                 <li key={i.id} className="flex items-center gap-3 py-2">
                   <div className="min-w-0 flex-1">
-                    <p dir="auto" className="truncate text-body font-semibold text-ink">
+                    <p
+                      dir="auto"
+                      className="truncate text-body font-semibold text-ink rtl:text-end"
+                    >
                       {i.description ?? t(`members.invoiceTypes.${i.type}`)}
                     </p>
                     <p className="text-caption text-ink-3">
@@ -270,6 +278,16 @@ function Profile({ detail }: { detail: MemberDetail }) {
                     <p className="text-body font-semibold text-ink num">{formatRs(i.balance)}</p>
                     <StatusBadge status={i.status} />
                   </div>
+                  {!readOnly && i.type === 'product' && i.balance === i.amount_due && (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label={t('addons.removeLabel', { name: i.description ?? '' })}
+                      onClick={() => setRemovingAddon({ id: i.id, name: i.description ?? '' })}
+                    >
+                      <Trash2 size={15} aria-hidden="true" />
+                    </Button>
+                  )}
                 </li>
               ))}
             </ul>
@@ -281,6 +299,12 @@ function Profile({ detail }: { detail: MemberDetail }) {
             >
               <Wallet size={16} aria-hidden="true" />
               {t('actions.collectFee')}
+            </Button>
+          )}
+          {!readOnly && member.active && (
+            <Button variant="secondary" onClick={() => setSheet('addon')}>
+              <ShoppingBag size={16} aria-hidden="true" />
+              {t('addons.sell')}
             </Button>
           )}
         </Card>
@@ -407,6 +431,26 @@ function Profile({ detail }: { detail: MemberDetail }) {
       </Card>
 
       {/* sheets */}
+      {sheet === 'addon' && <SellAddonSheet member={member} onClose={() => setSheet(null)} />}
+      <ConfirmSheet
+        open={!!removingAddon}
+        title={t('addons.removeTitle')}
+        body={t('addons.removeBody', { name: removingAddon?.name ?? '' })}
+        confirmLabel={t('addons.remove')}
+        danger
+        pending={cancelAddon.isPending}
+        onClose={() => setRemovingAddon(null)}
+        onConfirm={() =>
+          removingAddon &&
+          cancelAddon.mutate(removingAddon.id, {
+            onSuccess: () => {
+              toast.success(t('addons.removed'))
+              setRemovingAddon(null)
+            },
+            onError: (e) => toast.error(errorMessage(e)),
+          })
+        }
+      />
       {sheet === 'renew' && (
         <RenewSheet
           gymId={gym.id}

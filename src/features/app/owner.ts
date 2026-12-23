@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRouteLoaderData } from 'react-router'
 import { gymAccess } from '@/features/auth/access'
 import {
@@ -67,4 +67,16 @@ export function useOwnerGym(): OwnerGym {
     readOnly: ctx.support || gymAccess(gym).kind !== 'active',
     support: ctx.support,
   }
+}
+
+/** Selling PT or an add-on adds an invoice: dues, Home and Insights all change. */
+export function useInvalidateMemberMoney(gymId: string, memberId: string) {
+  const qc = useQueryClient()
+  return () =>
+    Promise.all([
+      qc.invalidateQueries({ queryKey: gymKeys.member(gymId, memberId) }),
+      qc.invalidateQueries({ queryKey: gymKeys.members(gymId) }),
+      qc.invalidateQueries({ queryKey: [...gymKeys.all(gymId), 'dashboard'] }),
+      qc.invalidateQueries({ queryKey: [...gymKeys.all(gymId), 'payments'] }),
+    ])
 }

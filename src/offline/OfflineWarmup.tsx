@@ -6,7 +6,7 @@ import { periodRange, useInsights } from '@/features/insights/api'
 import { useLeads } from '@/features/leads/api'
 import { useMessageQueue } from '@/features/messages/api'
 import { useOpenInvoices, usePayments } from '@/features/payments/api'
-import { usePlans } from '@/features/plans/api'
+import { useAddons, usePlans } from '@/features/plans/api'
 import { todayPK } from '@/lib/format'
 
 /**
@@ -31,6 +31,7 @@ function Loader({ gymId, canWrite }: { gymId: string; canWrite: boolean }) {
   usePayments(gymId, todayPK().slice(0, 7))
   useOpenInvoices(gymId)
   usePlans(gymId)
+  useAddons(gymId)
   useTemplates(gymId)
   useMessageQueue(gymId, canWrite)
   useLeads(gymId)

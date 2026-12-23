@@ -431,8 +431,9 @@ Core tables:
 - `leads` — id, gym_id, name, phone, source, interest, budget, stage, next_follow_up, trial_start, trial_end, converted_member_id, notes
 - `message_templates` — id, gym_id, key, language, body
 - `message_queue` — id, gym_id, member_id/lead_id, reason, template_key, text, due_date, status, sent_at
+- `addons` — id, gym_id, name, price, active (extras like locker/steam; sold with `rpc_sell_addon`, which adds a `product` invoice; `rpc_cancel_addon` undoes an unpaid one)
 - `pt_packages`, `pt_sales` (sessions_total, sessions_used, trainer_id, price), `pt_sessions`
-- `workout_plans`, `diet_plans` (jsonb days/meals; calories, protein, carbs, fat), `measurements` (weight, body_fat, chest, waist, arms, photo_url, date)
+- `workout_plans`, `diet_plans` (jsonb days/meals; calories, protein, carbs, fat), `measurements` (weight, body_fat, chest, waist, arms, photo_url, date). Progress photos: private `member-photos` bucket at `gym_id/progress/<measurement_id>.webp`, never on the member card
 - `expenses` — id, gym_id, category, amount, spent_at, note, receipt_url
 - Platform: `platform_payments` (gym_id, amount, method, period_from, period_to, note), `admin_actions` (super admin activity, incl. support mode)
 
