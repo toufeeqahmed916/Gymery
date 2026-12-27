@@ -1,4 +1,4 @@
-import { Flame, MessageCircle, type LucideIcon } from 'lucide-react'
+import { MessageCircle, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
@@ -77,54 +77,6 @@ export function EmptyState({
       <p className="text-title text-ink">{title}</p>
       {body && <p className="max-w-64 text-body text-ink-3">{body}</p>}
       {action && <div className="mt-2">{action}</div>}
-    </div>
-  )
-}
-
-/** Member card page streak: flame ring, "12 days", week dots (ref 4 left). */
-export function StreakCard({
-  days,
-  week,
-  todayIndex,
-  className,
-}: {
-  days: number
-  /** 7 booleans Mon→Sun: checked in that day */
-  week: boolean[]
-  todayIndex: number
-  className?: string
-}) {
-  const { t } = useTranslation()
-  const dayKeys = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const
-  return (
-    <div className={cn('rounded-card bg-surface p-5 shadow-card', className)}>
-      <div className="flex items-center gap-4">
-        <span className="btn-3d-primary grid size-14 place-items-center rounded-full text-white">
-          <Flame size={26} aria-hidden="true" />
-        </span>
-        <div>
-          <p className="text-caption text-ink-3">{t('streak.label')}</p>
-          <p className="font-display text-h1 text-ink">
-            <span className="font-brand num">{days}</span> {t('streak.days', { count: days })}
-          </p>
-        </div>
-      </div>
-      <ol className="mt-4 grid grid-cols-7 gap-1.5" dir="ltr">
-        {dayKeys.map((d, i) => (
-          <li key={d} className="flex flex-col items-center gap-1.5">
-            <span
-              className={cn(
-                'grid size-8 place-items-center rounded-full text-[11px] font-bold',
-                week[i] ? 'bg-primary text-white' : 'bg-surface-2 text-ink-3',
-                i === todayIndex && 'ring-2 ring-brand-400 ring-offset-2 ring-offset-surface',
-              )}
-            >
-              {week[i] ? <Flame size={13} aria-hidden="true" /> : null}
-            </span>
-            <span className="text-[10px] font-semibold text-ink-3">{t(`days.${d}`)}</span>
-          </li>
-        ))}
-      </ol>
     </div>
   )
 }

@@ -457,20 +457,6 @@
     "progressTitle": "پیش رفت",
     "measuredOn": "پیمائش {{date}}"
   },
-  "streak": {
-    "label": "ورزش کا سلسلہ",
-    "days_one": "دن",
-    "days_other": "دن"
-  },
-  "days": {
-    "mon": "پیر",
-    "tue": "منگل",
-    "wed": "بدھ",
-    "thu": "جمعرات",
-    "fri": "جمعہ",
-    "sat": "ہفتہ",
-    "sun": "اتوار"
-  },
   "notFound": {
     "title": "صفحہ نہیں ملا",
     "body": "یہ صفحہ موجود نہیں ہے۔"

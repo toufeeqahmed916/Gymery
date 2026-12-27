@@ -84,7 +84,7 @@ Same stack as Estatery/Hostelry. Do not add paid services.
 | Receipts / exports | `html-to-image` for receipt PNG, `jspdf` for PDF, `xlsx` (SheetJS) / `papaparse` for import/export |
 | WhatsApp | **`wa.me` click-to-chat links only** (free). No WhatsApp API, no whatsapp-web.js/Baileys (ban risk, breaks WhatsApp terms) |
 | Email | Supabase built-in email for password reset (Resend free tier as SMTP if limits are hit) |
-| Hosting | Cloudflare Pages (free, commercial use allowed) — or Vercel |
+| Hosting | Vercel (`vercel.json`: page rewrites, security headers, caching). Its free plan is for non-commercial use; Cloudflare Pages is the free commercial alternative |
 | Errors | Sentry free tier (optional) |
 
 **Not used:** AI/LLM APIs, paid SMS, WhatsApp Business API, payment gateways (phase 1).

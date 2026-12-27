@@ -21,7 +21,7 @@ export function LogoMark({ height = 24, className }: { height?: number; classNam
   )
 }
 
-/** App-icon version: white logo on a deep plum tile. Same art as public/logo.svg. */
+/** App-icon version: white logo on a deep plum tile. */
 export function BrandMark({ size = 40, className }: { size?: number; className?: string }) {
   const id = useId()
   return (

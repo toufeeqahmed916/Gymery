@@ -208,17 +208,20 @@ HeroCard, StatTile, SegmentedControl, AmountDisplay, TrendChart, CategoryBar, Ri
 
 ## Phase 9 — Vercel deployment
 
-- Vercel project linked to GitHub, env vars (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_SALES_WHATSAPP`, `VITE_APP_URL`), SPA rewrites, preview deploys per branch.
-- Supabase: production Auth URLs / redirect URLs, email templates, Edge Function secrets, cron verified.
-- Custom domain (optional), PWA install check, Lighthouse ≥ 90 on mid Android, login route < 200 KB JS gzip.
-- Final RLS audit, backup script run, demo gym reset, Sentry (optional).
+- `vercel.json`: page links work after a reload, strict security headers (CSP), long caching for app files, member cards and app pages hidden from Google. If the Supabase project ever changes, change its address there too.
+- Member card links use the live address by themselves (`vite.config.ts`). Set `VITE_APP_URL` in Vercel only to force another address. A missing key stops the build with a clear message.
+- `public/og.jpg`: the picture WhatsApp shows when the link is shared.
 
-**Your steps (expected):**
+**Your steps:**
 
-1. Create the Vercel project from the GitHub repo, add the 4 `VITE_` env vars (never the service role key).
-2. Supabase Auth → URL Configuration: Site URL + `/reset` redirect = your Vercel/domain URL.
-3. Optional: buy/connect a domain in Vercel.
-4. `npm run backup`, `npm run demo:setup`, install the PWA on your phone and test.
+1. Commit + push.
+2. vercel.com → Add New → Project → import `Gymery` from GitHub. Leave the build settings as they are.
+3. Environment Variables: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_SALES_WHATSAPP`. Never the service role key or the demo login. → Deploy.
+4. Supabase → Authentication → URL Configuration: Site URL = `https://YOUR-ADDRESS`, Redirect URLs + `https://YOUR-ADDRESS/reset` (keep the localhost one).
+5. `.env.local`: nothing to change. Locally the app keeps using localhost.
+6. `npm run security:live`, `npm run backup`, `npm run demo:setup`.
+7. Part B of [TEST-CHECKLIST.md](TEST-CHECKLIST.md) on a real phone.
+8. Optional: a domain (Vercel → Settings → Domains), then repeat step 4 with it and redeploy.
 
 ---
 

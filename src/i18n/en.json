@@ -457,20 +457,6 @@
     "progressTitle": "Progress",
     "measuredOn": "Measured {{date}}"
   },
-  "streak": {
-    "label": "Workout streak",
-    "days_one": "day",
-    "days_other": "days"
-  },
-  "days": {
-    "mon": "M",
-    "tue": "T",
-    "wed": "W",
-    "thu": "T",
-    "fri": "F",
-    "sat": "S",
-    "sun": "S"
-  },
   "notFound": {
     "title": "Page not found",
     "body": "This page does not exist."

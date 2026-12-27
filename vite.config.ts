@@ -4,6 +4,19 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
+// On Vercel: member card links use the live address by themselves (VITE_APP_URL can still
+// override it), and a missing key stops the build instead of publishing a broken app.
+if (process.env.VERCEL) {
+  const missing = ['VITE_SUPABASE_URL', 'VITE_SUPABASE_ANON_KEY', 'VITE_SALES_WHATSAPP'].filter(
+    (key) => !process.env[key],
+  )
+  if (missing.length) {
+    throw new Error(`Add in Vercel → Settings → Environment Variables: ${missing.join(', ')}`)
+  }
+  const live = process.env.VERCEL_PROJECT_PRODUCTION_URL
+  if (live) process.env.VITE_APP_URL ||= `https://${live}`
+}
+
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [

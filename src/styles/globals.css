@@ -1,5 +1,4 @@
 @import 'tailwindcss';
-@import 'tw-animate-css';
 
 /* Dark mode is class-based: <html class="dark"> (owner app optional, member card page default) */
 @custom-variant dark (&:where(.dark, .dark *));
