@@ -35,6 +35,22 @@ if (!userId) {
   userId = data.user.id
   console.log(`✓ created demo login ${email}`)
 } else {
+  // Prospects get this login, so it must never be the founder's own (it would open /admin),
+  // nor a customer's (each login owns one gym).
+  const [{ data: profile, error: pErr }, { data: owned, error: gErr }] = await Promise.all([
+    supabase.from('profiles').select('is_super_admin').eq('id', userId).maybeSingle(),
+    supabase.from('gyms').select('is_demo').eq('owner_id', userId).maybeSingle(),
+  ])
+  if (pErr) throw pErr
+  if (gErr) throw gErr
+  if (profile?.is_super_admin || (owned && !owned.is_demo)) {
+    console.error(
+      profile?.is_super_admin
+        ? 'DEMO_OWNER_EMAIL is your admin login. Use a different email, e.g. demo@gymery.test'
+        : 'DEMO_OWNER_EMAIL already owns a real gym. Use a different email, e.g. demo@gymery.test',
+    )
+    process.exit(1)
+  }
   // Prospects share this login: put the password back in case one of them changed it.
   const { error } = await supabase.auth.admin.updateUserById(userId, { password })
   if (error) throw error
@@ -46,7 +62,12 @@ await supabase
 
 // 2. demo gym
 const tenYears = new Date(Date.now() + 3650 * 86400000).toISOString().slice(0, 10)
-const { data: existing } = await supabase.from('gyms').select('id').eq('slug', 'demo').maybeSingle()
+const { data: existing, error: findErr } = await supabase
+  .from('gyms')
+  .select('id, owner_id')
+  .eq('slug', 'demo')
+  .maybeSingle()
+if (findErr) throw findErr
 let gymId = existing?.id as string | undefined
 if (!gymId) {
   const { data, error } = await supabase
@@ -70,6 +91,10 @@ if (!gymId) {
   if (error) throw error
   gymId = data.id as string
   console.log('✓ created demo gym')
+} else if (existing && existing.owner_id !== userId) {
+  const { error } = await supabase.from('gyms').update({ owner_id: userId }).eq('id', gymId)
+  if (error) throw error
+  console.log('✓ moved the demo gym to the demo login')
 }
 
 // 3. sample data (wipes and re-fills the demo gym only)

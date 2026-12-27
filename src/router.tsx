@@ -1,4 +1,5 @@
 import { createBrowserRouter, redirect, type RouteObject } from 'react-router'
+import { RootLayout } from '@/components/layout/RootLayout'
 import { RouteError } from '@/components/shared/RouteError'
 import { SESSION_KEY } from '@/lib/persist'
 
@@ -210,7 +211,12 @@ let router: ReturnType<typeof createBrowserRouter> | undefined
 /** Created by main.tsx once saved data is restored: creating it starts the guards. */
 export function createAppRouter() {
   router = createBrowserRouter([
-    { errorElement: <RouteError />, hydrateFallbackElement: <></>, children: routes },
+    {
+      element: <RootLayout />,
+      errorElement: <RouteError />,
+      hydrateFallbackElement: <></>,
+      children: routes,
+    },
   ])
   return router
 }
