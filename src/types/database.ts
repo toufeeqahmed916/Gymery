@@ -57,7 +57,36 @@ type GymRow = Timestamps & {
   setup_done: boolean
   is_demo: boolean
   last_active_at: string | null
+  /** Agreed with the founder; months null = one-time (lifetime). */
+  fee_amount: number | null
+  fee_months: number | null
 }
+
+export type ClientRequestRow = {
+  id: string
+  gym_name: string
+  slug: string
+  city: string | null
+  address: string | null
+  gym_phone: string | null
+  owner_name: string
+  owner_email: string
+  owner_phone: string
+  fee_amount: number
+  fee_months: number | null
+  method: PaymentMethod
+  note: string | null
+  status: 'pending' | 'approved' | 'rejected'
+  created_gym_id: string | null
+  decided_at: string | null
+  created_by: string | null
+  created_at: string
+}
+
+type ClientRequestInput = Omit<
+  ClientRequestRow,
+  'id' | 'status' | 'created_gym_id' | 'decided_at' | 'created_by' | 'created_at'
+>
 
 type PlatformPaymentRow = {
   id: string
@@ -363,6 +392,8 @@ export type AdminGymRow = {
   members_count: number
   last_payment_at: string | null
   last_payment_amount: number | null
+  fee_amount: number | null
+  fee_months: number | null
 }
 
 export type Database = {
@@ -496,6 +527,12 @@ export type Database = {
         Update: never
         Relationships: []
       }
+      client_requests: {
+        Row: ClientRequestRow
+        Insert: ClientRequestInput
+        Update: Partial<Omit<ClientRequestInput, 'slug'> & { status: 'pending' | 'rejected' }>
+        Relationships: []
+      }
       admin_actions: {
         Row: AdminActionRow
         Insert: never
@@ -627,13 +664,12 @@ export type Database = {
         Args: { p_gym_id: string; p_status: GymStatus; p_note?: string }
         Returns: GymRow
       }
-      admin_record_subscription: {
+      admin_record_payment: {
         Args: {
           p_gym_id: string
           p_amount: number
           p_method: PaymentMethod
-          p_period_from: string
-          p_period_to: string
+          p_months: number | null
           p_note?: string
         }
         Returns: GymRow

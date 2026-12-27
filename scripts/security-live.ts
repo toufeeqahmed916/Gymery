@@ -36,7 +36,15 @@ async function check(name: string, run: () => Promise<string | true>) {
 }
 
 const TABLES = [
-  ...['gyms', 'profiles', 'platform_payments', 'admin_actions', 'receipt_counters', 'trainers'],
+  ...[
+    'gyms',
+    'profiles',
+    'platform_payments',
+    'client_requests',
+    'admin_actions',
+    'receipt_counters',
+    'trainers',
+  ],
   ...['plans', 'addons', 'members', 'memberships', 'freezes', 'invoices', 'payments', 'checkins'],
   ...['leads', 'message_templates', 'message_queue', 'pt_packages', 'pt_sales', 'pt_sessions'],
   ...['workout_plans', 'diet_plans', 'measurements', 'expenses', 'v_member_status', 'v_dues'],

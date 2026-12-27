@@ -1,8 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { addDays, format, parseISO } from 'date-fns'
 import { KeyRound, Pause, Pencil, Phone, Play, ReceiptText, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { FormProvider, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
@@ -13,16 +12,19 @@ import { TransactionRow } from '@/components/shared/Rows'
 import { Button } from '@/components/ui/button'
 import { Card, SectionHeader } from '@/components/ui/card'
 import { ConfirmSheet, Sheet } from '@/components/ui/dialog'
-import { Field, SelectField } from '@/components/ui/input'
+import { Field } from '@/components/ui/input'
+import { feeLabel } from '@/features/app/fee'
+import { toLocalPhone } from '@/features/app/fields'
+import { isLifetime } from '@/features/auth/access'
 import { FormError } from '@/features/auth/AuthShell'
 import { errorMessage, functionErrorMessage } from '@/lib/errors'
-import { dotJoin, daysLeft, formatDate, formatPhonePK, todayPK } from '@/lib/format'
+import { dotJoin, daysLeft, formatDate, formatPhonePK } from '@/lib/format'
 import type { AdminGymRow } from '@/types/database'
 import {
   useAdminGyms,
   useChangeLogo,
   useGymPayments,
-  useRecordSubscription,
+  useRecordPayment,
   useResetOwnerPassword,
   useSetGymStatus,
   useUpdateGym,
@@ -30,13 +32,14 @@ import {
 } from './api'
 import { AdminStatusBadge, CredentialsSheet, LogoPicker } from './components'
 import { adminGymStatus } from './status'
+import { DealFields } from './DealFields'
 import { GymFields } from './GymFields'
 import {
-  newGymSchema,
-  PAYMENT_METHODS,
-  subscriptionPaymentSchema,
-  type NewGymValues,
-  type SubscriptionPaymentValues,
+  dealSchema,
+  editGymSchema,
+  monthsPeriod,
+  type DealValues,
+  type EditGymValues,
 } from './schemas'
 
 export default function GymDetailPage() {
@@ -72,7 +75,7 @@ function GymDetail({ gym }: { gym: AdminGymRow }) {
     <div className="mx-auto flex max-w-[1200px] flex-col gap-5">
       <PageHeader
         title={gym.name}
-        subtitle={dotJoin(gym.city, gym.slug)}
+        subtitle={dotJoin(gym.city, gym.owner_name)}
         onBack={() => void navigate('/admin')}
         action={<AdminStatusBadge status={status} />}
       />
@@ -195,25 +198,23 @@ function OwnerCard({ gym }: { gym: AdminGymRow }) {
 
 function EditGymSheet({ gym, onClose }: { gym: AdminGymRow; onClose: () => void }) {
   const { t } = useTranslation()
-  const update = useUpdateGym(gym.id)
+  const update = useUpdateGym(gym)
   const [formError, setFormError] = useState<string | null>(null)
-  const form = useForm<NewGymValues>({
-    resolver: zodResolver(newGymSchema),
+  const form = useForm<EditGymValues>({
+    resolver: zodResolver(editGymSchema),
     defaultValues: {
       gym_name: gym.name,
-      slug: gym.slug,
       city: gym.city ?? '',
       address: gym.address ?? '',
-      gym_phone: gym.whatsapp_phone ? formatPhonePK(gym.whatsapp_phone).replace(' ', '') : '',
+      gym_phone: toLocalPhone(gym.whatsapp_phone),
       owner_name: gym.owner_name ?? '',
       owner_email: gym.owner_email,
-      owner_phone: gym.owner_phone ? formatPhonePK(gym.owner_phone).replace(' ', '') : '',
-      plan_tier: gym.plan_tier,
+      owner_phone: toLocalPhone(gym.owner_phone),
       subscription_end: gym.subscription_end,
     },
   })
 
-  const onSubmit = async (values: NewGymValues) => {
+  const onSubmit = async (values: EditGymValues) => {
     setFormError(null)
     try {
       await update.mutateAsync(values)
@@ -227,17 +228,27 @@ function EditGymSheet({ gym, onClose }: { gym: AdminGymRow; onClose: () => void 
 
   return (
     <Sheet open onClose={onClose} title={t('admin.detail.edit')} className="sm:max-w-xl">
-      <form
-        noValidate
-        onSubmit={(e) => void form.handleSubmit(onSubmit)(e)}
-        className="flex flex-col gap-6"
-      >
-        <GymFields form={form} mode="edit" />
-        <FormError message={formError} />
-        <Button type="submit" size="lg" block disabled={update.isPending}>
-          {t('common.save')}
-        </Button>
-      </form>
+      <FormProvider {...form}>
+        <form
+          noValidate
+          onSubmit={(e) => void form.handleSubmit(onSubmit)(e)}
+          className="flex flex-col gap-6"
+        >
+          <GymFields lockEmail />
+          <Field
+            label={t('admin.form.subscriptionEnd')}
+            hint={t('admin.form.subscriptionEndHint')}
+            type="date"
+            dir="ltr"
+            error={form.formState.errors.subscription_end && t('auth.rules.required')}
+            {...form.register('subscription_end')}
+          />
+          <FormError message={formError} />
+          <Button type="submit" size="lg" block disabled={update.isPending}>
+            {t('common.save')}
+          </Button>
+        </form>
+      </FormProvider>
     </Sheet>
   )
 }
@@ -246,44 +257,27 @@ function EditGymSheet({ gym, onClose }: { gym: AdminGymRow; onClose: () => void 
 
 function SubscriptionCard({ gym, daysToEnd }: { gym: AdminGymRow; daysToEnd: number }) {
   const { t } = useTranslation()
-  const record = useRecordSubscription(gym.id)
+  const record = useRecordPayment(gym.id)
   const [formError, setFormError] = useState<string | null>(null)
+  const lifetime = isLifetime(gym.subscription_end)
+  const fee = feeLabel(t, gym)
 
-  // Next period starts the day after the current end (or today if it already ended).
-  const from = daysToEnd >= 0 ? addDays(parseISO(gym.subscription_end), 1) : parseISO(todayPK())
-  const defaults: SubscriptionPaymentValues = {
-    amount: gym.last_payment_amount ? String(gym.last_payment_amount) : '',
-    method: 'jazzcash',
-    period_from: format(from, 'yyyy-MM-dd'),
-    period_to: format(addDays(from, 29), 'yyyy-MM-dd'),
-    note: '',
-  }
-  const {
-    register,
-    handleSubmit,
-    reset,
-    formState: { errors },
-  } = useForm<SubscriptionPaymentValues>({
-    resolver: zodResolver(subscriptionPaymentSchema),
-    defaultValues: defaults,
+  const form = useForm<DealValues>({
+    resolver: zodResolver(dealSchema),
+    defaultValues: {
+      period: monthsPeriod(gym.fee_months ?? 1),
+      amount: gym.fee_amount ? String(gym.fee_amount) : '',
+      method: 'jazzcash',
+      note: '',
+    },
   })
-  const err = (key: keyof SubscriptionPaymentValues) => {
-    const m = errors[key]?.message
-    return m ? t(m as never) : undefined
-  }
 
-  const onSubmit = async (values: SubscriptionPaymentValues) => {
+  const onSubmit = async (values: DealValues) => {
     setFormError(null)
     try {
       await record.mutateAsync(values)
       toast.success(t('admin.detail.recorded'))
-      const nextFrom = addDays(parseISO(values.period_to), 1)
-      reset({
-        ...values,
-        note: '',
-        period_from: format(nextFrom, 'yyyy-MM-dd'),
-        period_to: format(addDays(nextFrom, 29), 'yyyy-MM-dd'),
-      })
+      form.reset({ ...values, note: '' })
     } catch (err) {
       console.error(err)
       setFormError(errorMessage(err))
@@ -295,64 +289,41 @@ function SubscriptionCard({ gym, daysToEnd }: { gym: AdminGymRow; daysToEnd: num
     <Card className="flex flex-col gap-4">
       <SectionHeader
         title={t('admin.detail.subscription')}
-        action={
-          <span className="rounded-full bg-primary-soft px-3 py-1 text-caption font-semibold text-accent-strong">
-            {t(`admin.tiers.${gym.plan_tier}`)}
-          </span>
-        }
+        action={fee && <span className="text-body font-semibold text-accent-strong">{fee}</span>}
       />
       <div className="flex items-baseline justify-between gap-3">
-        <p className="font-display text-h1 text-ink num">{formatDate(gym.subscription_end)}</p>
+        <p className="font-display text-h1 text-ink num">
+          {lifetime ? t('admin.deal.lifetime') : formatDate(gym.subscription_end)}
+        </p>
         <p className={ended ? 'text-body font-semibold text-danger' : 'text-body text-ink-3'}>
-          {ended
-            ? t('admin.endedOn', { date: formatDate(gym.subscription_end, 'd MMM') })
-            : t('status.daysLeft', { count: daysToEnd })}
+          {lifetime
+            ? t('admin.deal.lifetimeHint')
+            : ended
+              ? t('admin.endedOn', { date: formatDate(gym.subscription_end, 'd MMM') })
+              : t('status.daysLeft', { count: daysToEnd })}
         </p>
       </div>
 
-      <form
-        noValidate
-        onSubmit={(e) => void handleSubmit(onSubmit)(e)}
-        className="flex flex-col gap-4 border-t pt-4"
-      >
-        <p className="text-title text-ink">{t('admin.detail.recordPayment')}</p>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Field
-            label={t('admin.detail.amount')}
-            inputMode="numeric"
-            dir="ltr"
-            error={err('amount')}
-            {...register('amount')}
-          />
-          <SelectField label={t('admin.detail.method')} {...register('method')}>
-            {PAYMENT_METHODS.map((m) => (
-              <option key={m} value={m}>
-                {t(`fee.methods.${m}`)}
-              </option>
-            ))}
-          </SelectField>
-          <Field
-            label={t('admin.detail.periodFrom')}
-            type="date"
-            dir="ltr"
-            error={err('period_from')}
-            {...register('period_from')}
-          />
-          <Field
-            label={t('admin.detail.periodTo')}
-            type="date"
-            dir="ltr"
-            error={err('period_to')}
-            {...register('period_to')}
-          />
-        </div>
-        <Field label={t('admin.detail.note')} {...register('note')} />
-        <FormError message={formError} />
-        <Button type="submit" size="lg" block disabled={record.isPending}>
-          <ReceiptText size={18} aria-hidden="true" />
-          {t('admin.detail.record')}
-        </Button>
-      </form>
+      {!lifetime && !gym.is_demo && (
+        <FormProvider {...form}>
+          <form
+            noValidate
+            onSubmit={(e) => void form.handleSubmit(onSubmit)(e)}
+            className="flex flex-col gap-4 border-t pt-4"
+          >
+            <div>
+              <p className="text-title text-ink">{t('admin.detail.recordPayment')}</p>
+              <p className="text-caption text-ink-3">{t('admin.detail.recordHint')}</p>
+            </div>
+            <DealFields />
+            <FormError message={formError} />
+            <Button type="submit" size="lg" block disabled={record.isPending}>
+              <ReceiptText size={18} aria-hidden="true" />
+              {t('admin.detail.record')}
+            </Button>
+          </form>
+        </FormProvider>
+      )}
     </Card>
   )
 }
@@ -372,10 +343,17 @@ function PaymentHistory({ gymId }: { gymId: string }) {
           <li key={p.id}>
             <TransactionRow
               title={t(`fee.methods.${p.method}`)}
-              subline={t('admin.detail.period', {
-                from: formatDate(p.period_from, 'd MMM'),
-                to: formatDate(p.period_to, 'd MMM yyyy'),
-              })}
+              subline={
+                isLifetime(p.period_to)
+                  ? dotJoin(formatDate(p.period_from), t('admin.deal.lifetime'), p.note)
+                  : dotJoin(
+                      t('admin.detail.period', {
+                        from: formatDate(p.period_from, 'd MMM'),
+                        to: formatDate(p.period_to, 'd MMM yyyy'),
+                      }),
+                      p.note,
+                    )
+              }
               amount={p.amount}
               icon={ReceiptText}
             />

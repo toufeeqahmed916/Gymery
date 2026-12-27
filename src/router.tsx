@@ -93,6 +93,10 @@ const routes: RouteObject[] = [
           import('@/features/members/AddMemberPage').then((m) => ({ Component: m.default })),
       },
       {
+        path: 'members/import',
+        lazy: () => import('@/features/members/ImportPage').then((m) => ({ Component: m.default })),
+      },
+      {
         path: 'members/:memberId',
         lazy: () =>
           import('@/features/members/MemberProfilePage').then((m) => ({ Component: m.default })),
@@ -184,8 +188,14 @@ const routes: RouteObject[] = [
           import('@/features/admin/AdminHomePage').then((m) => ({ Component: m.default })),
       },
       {
-        path: 'gyms/new',
-        lazy: () => import('@/features/admin/NewGymPage').then((m) => ({ Component: m.default })),
+        path: 'clients/new',
+        lazy: () =>
+          import('@/features/admin/ClientFormPage').then((m) => ({ Component: m.default })),
+      },
+      {
+        path: 'clients/:requestId',
+        lazy: () =>
+          import('@/features/admin/ClientFormPage').then((m) => ({ Component: m.default })),
       },
       {
         path: 'gyms/:gymId',

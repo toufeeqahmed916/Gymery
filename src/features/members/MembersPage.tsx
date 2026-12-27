@@ -1,4 +1,4 @@
-import { Search, UserPlus, Users } from 'lucide-react'
+import { FileSpreadsheet, Search, UserPlus, Users } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useSearchParams } from 'react-router'
@@ -75,11 +75,22 @@ export default function MembersPage() {
         subtitle={all ? t('members.count', { count: counts.all }) : undefined}
         action={
           !readOnly && (
-            <Button size="md" onClick={() => void navigate('/app/members/new')}>
-              <UserPlus size={18} aria-hidden="true" />
-              <span className="hidden sm:inline">{t('actions.addMember')}</span>
-              <span className="sr-only sm:hidden">{t('actions.addMember')}</span>
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="secondary"
+                size="icon"
+                aria-label={t('setup.import.pageTitle')}
+                title={t('setup.import.pageTitle')}
+                onClick={() => void navigate('/app/members/import')}
+              >
+                <FileSpreadsheet size={18} aria-hidden="true" />
+              </Button>
+              <Button size="md" onClick={() => void navigate('/app/members/new')}>
+                <UserPlus size={18} aria-hidden="true" />
+                <span className="hidden sm:inline">{t('actions.addMember')}</span>
+                <span className="sr-only sm:hidden">{t('actions.addMember')}</span>
+              </Button>
+            </div>
           )
         }
       />
@@ -117,10 +128,16 @@ export default function MembersPage() {
             body={t('empty.noMembersBody')}
             action={
               !readOnly && (
-                <Button onClick={() => void navigate('/app/members/new')}>
-                  <UserPlus size={18} aria-hidden="true" />
-                  {t('empty.addFirst')}
-                </Button>
+                <div className="flex flex-wrap justify-center gap-3">
+                  <Button onClick={() => void navigate('/app/members/new')}>
+                    <UserPlus size={18} aria-hidden="true" />
+                    {t('empty.addFirst')}
+                  </Button>
+                  <Button variant="secondary" onClick={() => void navigate('/app/members/import')}>
+                    <FileSpreadsheet size={18} aria-hidden="true" />
+                    {t('setup.import.pageTitle')}
+                  </Button>
+                </div>
               )
             }
           />

@@ -51,11 +51,19 @@ export function SegmentedControl<T extends string>({
             aria-pressed={active}
             onClick={() => onChange(o.value)}
             className={cn(
-              'relative inline-flex min-h-10 min-w-0 items-center justify-center gap-1.5 rounded-full px-3 text-body font-semibold transition-colors duration-200',
+              'relative inline-flex min-h-10 min-w-0 items-center justify-center gap-1.5 rounded-full text-body font-semibold transition-colors duration-200',
+              // Four choices: no icons on a phone, so the words fit
+              options.length > 3 ? 'px-1 text-caption sm:px-3 sm:text-body' : 'px-3',
               active ? 'text-ink dark:text-white' : 'text-ink-3 hover:text-ink-2',
             )}
           >
-            {Icon && <Icon size={17} aria-hidden="true" className="shrink-0" />}
+            {Icon && (
+              <Icon
+                size={17}
+                aria-hidden="true"
+                className={cn('shrink-0', options.length > 3 && 'hidden sm:block')}
+              />
+            )}
             {o.label}
             {!!o.count && <span className="text-caption num opacity-70">{o.count}</span>}
           </button>

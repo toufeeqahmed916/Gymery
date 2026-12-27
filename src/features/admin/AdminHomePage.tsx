@@ -1,9 +1,9 @@
 import {
   Building2,
   CalendarClock,
-  CircleAlert,
   CircleCheck,
   Inbox,
+  ListTodo,
   KeyRound,
   Languages,
   Plus,
@@ -26,21 +26,25 @@ import { Card, SectionHeader } from '@/components/ui/card'
 import { Sheet } from '@/components/ui/dialog'
 import { NewPasswordForm } from '@/features/auth/NewPasswordForm'
 import { APP_URL } from '@/lib/env'
+import { isLifetime } from '@/features/auth/access'
 import { errorMessage } from '@/lib/errors'
 import { daysLeft, dotJoin, formatDate, formatRs } from '@/lib/format'
 import type { AdminGymRow } from '@/types/database'
-import { useAdminGyms, usePlatformStats } from './api'
+import { useAdminGyms, useClientRequests, usePlatformStats } from './api'
 import { AdminStatusBadge } from './components'
+import { Requests } from './Requests'
 import { adminGymStatus, TODO_KINDS, todoKind, type AdminGymStatus, type TodoKind } from './status'
 
-type Tab = 'todo' | 'gyms' | 'settings'
+const TABS = ['requests', 'gyms', 'todo', 'settings'] as const
+type Tab = (typeof TABS)[number]
 type Row = { gym: AdminGymRow; status: AdminGymStatus; todo: TodoKind | null }
 
-/** Founder home: money, three counts, then To do · Gyms · Settings. */
+/** Founder home: money, three counts, then Requests · Gyms · To do · Settings. */
 export default function AdminHomePage() {
   const { t } = useTranslation()
   const gyms = useAdminGyms()
   const stats = usePlatformStats()
+  const requests = useClientRequests()
   const [params, setParams] = useSearchParams()
 
   const rows = useMemo<Row[]>(
@@ -52,17 +56,13 @@ export default function AdminHomePage() {
     [gyms.data],
   )
   const count = (k: TodoKind) => rows.filter((r) => r.todo === k).length
-  const look = count('ended') + count('notStarted')
-  const todoTotal = count('renewal') + look
+  const todoTotal = TODO_KINDS.reduce((n, k) => n + count(k), 0)
+  const waiting = requests.data?.filter((r) => r.status === 'pending').length ?? 0
 
-  // Without a choice in the link: the to-do list when something waits, else the gyms.
-  const asked = params.get('tab')
+  // Without a choice in the link: whatever waits for the founder, else the gyms.
   const tab: Tab =
-    asked === 'todo' || asked === 'gyms' || asked === 'settings'
-      ? asked
-      : todoTotal > 0
-        ? 'todo'
-        : 'gyms'
+    TABS.find((x) => x === params.get('tab')) ??
+    (waiting > 0 ? 'requests' : todoTotal > 0 ? 'todo' : 'gyms')
   const askedKind = TODO_KINDS.find((k) => k === params.get('show'))
   const kind = askedKind ?? TODO_KINDS.find((k) => count(k) > 0) ?? 'renewal'
   const show = (next: Tab, k?: TodoKind) =>
@@ -98,11 +98,10 @@ export default function AdminHomePage() {
         </section>
         <div className="grid grid-cols-3 gap-3 lg:col-span-7">
           <CountTile
-            icon={CalendarClock}
-            color="var(--warning)"
-            value={num(count('renewal'))}
-            label={t('admin.tiles.renewals')}
-            onClick={() => show('todo', 'renewal')}
+            icon={Inbox}
+            value={requests.data ? String(waiting) : '–'}
+            label={t('admin.tiles.requests')}
+            onClick={() => show('requests')}
           />
           <CountTile
             icon={Building2}
@@ -111,11 +110,11 @@ export default function AdminHomePage() {
             onClick={() => show('gyms')}
           />
           <CountTile
-            icon={CircleAlert}
-            color="var(--danger)"
-            value={num(look)}
-            label={t('admin.tiles.look')}
-            onClick={() => show('todo', count('ended') > 0 ? 'ended' : 'notStarted')}
+            icon={CalendarClock}
+            color="var(--warning)"
+            value={num(count('renewal') + count('ended'))}
+            label={t('admin.tiles.renewals')}
+            onClick={() => show('todo', count('renewal') > 0 ? 'renewal' : 'ended')}
           />
         </div>
       </div>
@@ -125,24 +124,27 @@ export default function AdminHomePage() {
           label={t('admin.tabs.label')}
           value={tab}
           onChange={(v) => show(v)}
-          className="sm:max-w-lg"
+          className="sm:max-w-xl"
           options={[
-            { value: 'todo', label: t('admin.tabs.todo'), icon: Inbox, count: todoTotal },
+            { value: 'requests', label: t('admin.tabs.requests'), icon: Inbox, count: waiting },
             { value: 'gyms', label: t('admin.tabs.gyms'), icon: Building2 },
+            { value: 'todo', label: t('admin.tabs.todo'), icon: ListTodo, count: todoTotal },
             { value: 'settings', label: t('admin.tabs.settings'), icon: Settings },
           ]}
         />
         <Link
-          to="/admin/gyms/new"
+          to="/admin/clients/new"
           className="btn-3d btn-3d-primary inline-flex h-[52px] shrink-0 items-center justify-center gap-2 rounded-control px-6 text-title font-semibold sm:ms-auto sm:h-12"
         >
           <Plus size={18} aria-hidden="true" />
-          {t('admin.addGym')}
+          {t('admin.addClient')}
         </Link>
       </div>
 
       {tab === 'settings' ? (
         <AdminSettings />
+      ) : tab === 'requests' ? (
+        <Requests />
       ) : gyms.isPending ? (
         <p className="py-6 text-center text-ink-3">{t('common.loading')}</p>
       ) : gyms.isLoadingError ? (
@@ -352,9 +354,11 @@ function GymList({ rows }: { rows: Row[] }) {
                   <div className="flex flex-col items-end gap-0.5">
                     <AdminStatusBadge status={status} />
                     <span className="text-caption text-ink-3 num">
-                      {t(status === 'read_only' ? 'admin.endedOn' : 'admin.endsOn', {
-                        date: formatDate(gym.subscription_end, 'd MMM yy'),
-                      })}
+                      {isLifetime(gym.subscription_end)
+                        ? t('admin.deal.lifetime')
+                        : t(status === 'read_only' ? 'admin.endedOn' : 'admin.endsOn', {
+                            date: formatDate(gym.subscription_end, 'd MMM yy'),
+                          })}
                     </span>
                   </div>
                 }

@@ -8,6 +8,9 @@ export type GymAccess =
   /** The shared demo login: look around, change nothing (§2). */
   | { kind: 'demo'; daysToEnd: number }
 
+/** One-time deals and the founder's own gym never end (stored as 2099-12-31). */
+export const isLifetime = (subscriptionEnd: string) => subscriptionEnd >= '2099-01-01'
+
 /** Read-only when the subscription has ended even before the nightly job runs (§8). */
 export function gymAccess(gym: Pick<Gym, 'status' | 'subscription_end' | 'is_demo'>): GymAccess {
   const daysToEnd = daysLeft(gym.subscription_end)

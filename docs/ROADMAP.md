@@ -195,6 +195,17 @@ HeroCard, StatTile, SegmentedControl, AmountDisplay, TrendChart, CategoryBar, Ri
 - Fixed: pages wider than the phone (profile, plans, add-ons, reports), pale grey/amber/green text, mixed Urdu-English order of names, dates and counts, cut trainer amounts and birth dates.
 - Still by hand: the real gym, the camera and WhatsApp on a real phone (step 6 checklist).
 
+## Before launch · one plan, own price per client
+
+- Admin: Add client with the deal → waits under Requests → Approve creates the login, the gym and the first payment. One-time = lifetime.
+- Owner: temporary password → new password → Payments and reminders (once) → dashboard. Excel import is on the Members page.
+
+**Your steps:**
+
+1. SQL Editor → run `supabase/migrations/20261227002000_client_requests.sql`, then `notify pgrst, 'reload schema';`.
+2. No Edge Function redeploy, no env change.
+3. Commit + push. Test A24 to A27 in `docs/TEST-CHECKLIST.md`.
+
 ## Phase 9 — Vercel deployment
 
 - Vercel project linked to GitHub, env vars (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_SALES_WHATSAPP`, `VITE_APP_URL`), SPA rewrites, preview deploys per branch.

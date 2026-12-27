@@ -28,6 +28,7 @@ export function errorMessage(err: unknown): string {
     return i18n.t('errors.notAllowed')
   }
   if (code === 'slug_taken' || /gyms_slug_key/.test(msg)) return i18n.t('errors.slugTaken')
+  if (/client_requests_waiting_email/.test(msg)) return i18n.t('errors.clientWaiting')
   if (code === 'email_taken') return i18n.t('errors.emailTaken')
   if (code === 'invalid_input') return i18n.t('errors.invalidInput')
   // PostgREST: the RPC is not in the database yet (a migration was not run)

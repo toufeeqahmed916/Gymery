@@ -16,6 +16,7 @@ const TABLES = [
   'profiles',
   'gyms',
   'platform_payments',
+  'client_requests',
   'admin_actions',
   'trainers',
   'plans',

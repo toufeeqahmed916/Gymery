@@ -26,8 +26,9 @@ import { Sheet } from '@/components/ui/dialog'
 import { Field, TextAreaField } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import { toLocalPhone } from '@/features/app/fields'
+import { feeLabel } from '@/features/app/fee'
 import { useOwnerGym } from '@/features/app/owner'
-import { gymAccess } from '@/features/auth/access'
+import { gymAccess, isLifetime } from '@/features/auth/access'
 import { FormError } from '@/features/auth/AuthShell'
 import { NewPasswordForm } from '@/features/auth/NewPasswordForm'
 import { signOut } from '@/features/auth/session'
@@ -646,6 +647,7 @@ function SubscriptionCard() {
   const { t } = useTranslation()
   const { gym, isAdmin } = useOwnerGym()
   const access = gymAccess(gym)
+  const lifetime = isLifetime(gym.subscription_end)
   const history = usePlatformPayments(gym.id)
   const [exporting, setExporting] = useState(false)
 
@@ -656,7 +658,9 @@ function SubscriptionCard() {
         ? t('subscription.demo')
         : access.kind === 'read_only'
           ? t('settings.subscription.readOnly')
-          : t('settings.subscription.active', { count: access.daysToEnd })
+          : lifetime
+            ? t('settings.subscription.lifetime')
+            : t('settings.subscription.active', { count: access.daysToEnd })
 
   const exportAll = async () => {
     setExporting(true)
@@ -680,12 +684,14 @@ function SubscriptionCard() {
         <>
           <dl className="grid grid-cols-2 gap-3">
             <div className="rounded-tile bg-surface-2 p-3">
-              <dt className="text-caption text-ink-3">{t('settings.subscription.plan')}</dt>
-              <dd className="text-title text-ink capitalize">{gym.plan_tier}</dd>
+              <dt className="text-caption text-ink-3">{t('settings.subscription.fee')}</dt>
+              <dd className="text-title text-ink">{feeLabel(t, gym) ?? '—'}</dd>
             </div>
             <div className="rounded-tile bg-surface-2 p-3">
               <dt className="text-caption text-ink-3">{t('settings.subscription.ends')}</dt>
-              <dd className="text-title text-ink num">{formatDate(gym.subscription_end)}</dd>
+              <dd className="text-title text-ink num">
+                {lifetime ? t('settings.subscription.noEnd') : formatDate(gym.subscription_end)}
+              </dd>
             </div>
           </dl>
           <p
@@ -703,7 +709,9 @@ function SubscriptionCard() {
           {history.data.map((p) => (
             <li key={p.id} className="flex items-center justify-between gap-3 py-2 text-body">
               <span className="text-ink-2 num">
-                {formatDate(p.period_from, 'd MMM yy')} – {formatDate(p.period_to, 'd MMM yy')}
+                {isLifetime(p.period_to)
+                  ? formatDate(p.period_from, 'd MMM yy')
+                  : `${formatDate(p.period_from, 'd MMM yy')} – ${formatDate(p.period_to, 'd MMM yy')}`}
               </span>
               <span className="font-semibold text-ink num">{formatRs(p.amount)}</span>
             </li>

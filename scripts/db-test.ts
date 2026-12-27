@@ -550,10 +550,7 @@ async function main() {
       'read_only',
     )
     await as('authenticated', superId, () =>
-      db.query(
-        `select public.admin_record_subscription($1, 5000, 'jazzcash', public.today_pk(), public.today_pk() + 30)`,
-        [gymC],
-      ),
+      db.query(`select public.admin_record_payment($1, 5000, 'jazzcash', 1)`, [gymC]),
     )
     assert.equal(
       (await one<{ s: string }>(`select status s from public.gyms where id = $1`, [gymC])).s,
@@ -712,6 +709,107 @@ async function main() {
       await fails(`select public.admin_export_gym($1)`, [gymA], /does not exist/)
       await fails(`select public.admin_support_view($1)`, [gymA], /does not exist/)
     })
+  })
+  await test('client request: waits without a login, Approve sets deal, payment and end date', async () => {
+    const add = (slug: string, email: string, months: number | null, amount: number) =>
+      as('authenticated', superId, () =>
+        one<{ id: string }>(
+          `insert into public.client_requests (gym_name, slug, owner_name, owner_email, owner_phone,
+             fee_amount, fee_months, method, note)
+           values ('Deal Gym', $1, 'Kashif', $2, '+923001112233', $4, $3, 'cash', 'TID 1') returning id`,
+          [slug, email, months, amount],
+        ),
+      )
+    const stat = () =>
+      as('authenticated', superId, () =>
+        one<{ s: Record<string, number> }>(`select public.admin_platform_stats() s`),
+      )
+    // what admin-create-gym does with the service role
+    const approve = async (slug: string, email: string) => {
+      const owner = await user(email)
+      return as('service_role', null, () =>
+        one<{ id: string }>(
+          `insert into public.gyms (owner_id, name, slug, receipt_prefix, subscription_end)
+           values ($1, 'Deal Gym', $2, 'DG', public.today_pk()) returning id`,
+          [owner, slug],
+        ),
+      )
+    }
+    const before = await stat()
+    const monthly = await add('deal-3m', 'deal3@gym.test', 3, 15000)
+    const life = await add('deal-life', 'life@gym.test', null, 20000)
+    await as('authenticated', superId, async () => {
+      await fails(
+        `update public.client_requests set status = 'approved' where id = $1`,
+        [monthly.id],
+        /row-level security/,
+      )
+    })
+    await assert.rejects(add('deal-again', 'deal3@gym.test', 1, 1), /client_requests_waiting_email/)
+
+    const g = await approve('deal-3m', 'deal3@gym.test')
+    const got = await one<Record<string, unknown>>(
+      `select g.fee_amount::int a, g.fee_months m, p.amount::int paid, p.note, r.status,
+              g.subscription_end = (public.today_pk() + interval '3 months')::date - 1 ok
+         from public.gyms g join public.platform_payments p on p.gym_id = g.id
+         join public.client_requests r on r.created_gym_id = g.id where g.id = $1`,
+      [g.id],
+    )
+    assert.deepEqual(got, {
+      a: 15000,
+      m: 3,
+      paid: 15000,
+      note: 'TID 1',
+      status: 'approved',
+      ok: true,
+    })
+    const l = await approve('deal-life', 'life@gym.test')
+    const after = await stat()
+    assert.equal(after.s.mrr! - before.s.mrr!, 5000) // the one-time fee is not monthly income
+    assert.equal(after.s.income_month! - before.s.income_month!, 35000)
+    await as('authenticated', superId, async () => {
+      await fails(
+        `select public.admin_record_payment($1, 100, 'cash', 1)`,
+        [l.id],
+        /already_lifetime/,
+      )
+      const next = await one<{ ok: boolean }>(
+        `select subscription_end = (public.today_pk() + interval '3 months' + interval '1 month')::date - 1
+             or subscription_end > public.today_pk() + 115 ok
+           from public.admin_record_payment($1, 6000, 'raast', 1)`,
+        [g.id],
+      )
+      assert.ok(next.ok)
+    })
+    // the function undoes a failed approval: the client waits again
+    await db.query(`delete from public.gyms where id = $1`, [l.id])
+    assert.equal(
+      (
+        await one<{ s: string }>(`select status s from public.client_requests where id = $1`, [
+          life.id,
+        ])
+      ).s,
+      'pending',
+    )
+    await as('authenticated', superId, () =>
+      db.query(`update public.client_requests set status = 'rejected' where id = $1`, [life.id]),
+    )
+    await as('authenticated', ownerA, async () => {
+      assert.equal((await rows(`select * from public.client_requests`)).length, 0)
+      await fails(
+        `insert into public.client_requests (gym_name, slug, owner_name, owner_email, owner_phone, fee_amount)
+         values ('Xy', 'xyz', 'Xy', 'x@y.z', '1', 1)`,
+        [],
+        /row-level security/,
+      )
+      await fails(`update public.gyms set fee_amount = 1`, [], /permission denied/)
+      await fails(
+        `select public.admin_record_payment($1, 1, 'cash', 1)`,
+        [gymA],
+        /super_admin_only/,
+      )
+    })
+    await db.query(`delete from public.gyms where id = $1`, [g.id])
   })
   await test('super admin uploads a logo for any gym; owners still cannot', async () => {
     await as('authenticated', superId, () =>
@@ -1497,7 +1595,7 @@ async function main() {
       list.map((r) => r.f),
       [
         ...['admin_gym_payments', 'admin_list_gyms', 'admin_log_action', 'admin_open_own_gym'],
-        ...['admin_platform_stats', 'admin_record_subscription', 'admin_set_gym_logo'],
+        ...['admin_platform_stats', 'admin_record_payment', 'admin_set_gym_logo'],
         ...['admin_set_gym_status', 'admin_update_gym', 'can_read_gym', 'can_write_gym'],
         ...['gym_can_write', 'is_super_admin', 'my_gym_id', 'rpc_add_member'],
         ...['rpc_add_membership', 'rpc_cancel_addon', 'rpc_change_plan', 'rpc_checkin'],

@@ -1,4 +1,4 @@
-import { LogOut, PartyPopper } from 'lucide-react'
+import { LogOut } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
@@ -13,28 +13,15 @@ import { toLocalPhone } from '@/features/app/fields'
 import { useOwnerGym } from '@/features/app/owner'
 import { FormError } from '@/features/auth/AuthShell'
 import { signOut } from '@/features/auth/session'
-import { usePlans } from '@/features/plans/api'
-import { PlanList } from '@/features/plans/PlanList'
-import { cn } from '@/lib/cn'
 import { errorMessage } from '@/lib/errors'
 import { toStoragePhonePK } from '@/lib/format'
 import { useFinishSetup } from './api'
-import { ImportStep } from './ImportStep'
 
-const STEPS = ['plans', 'members', 'settings'] as const
-type Step = (typeof STEPS)[number] | 'done'
-
-/**
- * First-login setup (§2 step 7, §7.2.1). Plans come first so imported members
- * can be matched to the right plan.
- */
+/** First sign-in (§2 step 7): one page, payments and reminders, then straight to Home. */
 export default function SetupPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const { gym, readOnly } = useOwnerGym()
-  const plans = usePlans(gym.id)
-  const [step, setStep] = useState<Step>('plans')
-  const index = STEPS.indexOf(step as (typeof STEPS)[number])
+  const { gym } = useOwnerGym()
 
   return (
     <div className="min-h-dvh bg-bg">
@@ -59,69 +46,17 @@ export default function SetupPage() {
 
       <main className="mx-auto flex max-w-2xl flex-col gap-5 px-5 pt-6 pb-16">
         <SubscriptionBanner gym={gym} />
-        {step !== 'done' && (
-          <div className="flex flex-col gap-3">
-            <p className="text-caption font-semibold text-accent-strong">
-              {t('setup.stepOf', { step: index + 1, total: STEPS.length })}
-            </p>
-            <h1 className="font-display text-h1 text-ink">{t(`setup.${step}.title`)}</h1>
-            <p className="text-body text-ink-2">{t(`setup.${step}.body`)}</p>
-            <div className="grid grid-cols-3 gap-1.5" aria-hidden="true">
-              {STEPS.map((s, i) => (
-                <span
-                  key={s}
-                  className={cn('h-1.5 rounded-full', i <= index ? 'bg-primary' : 'bg-surface-2')}
-                />
-              ))}
-            </div>
-          </div>
-        )}
-
-        {step === 'plans' && (
-          <>
-            <PlanList gymId={gym.id} readOnly={readOnly} />
-            <Button
-              size="lg"
-              block
-              disabled={!plans.data?.some((p) => p.active)}
-              onClick={() => setStep('members')}
-            >
-              {t('setup.plans.next')}
-            </Button>
-          </>
-        )}
-
-        {step === 'members' && plans.data && (
-          <ImportStep
-            gymId={gym.id}
-            plans={plans.data}
-            onBack={() => setStep('plans')}
-            onNext={() => setStep('settings')}
-          />
-        )}
-
-        {step === 'settings' && (
-          <SettingsStep onBack={() => setStep('members')} onDone={() => setStep('done')} />
-        )}
-
-        {step === 'done' && (
-          <Card className="flex flex-col items-center gap-4 py-10 text-center">
-            <span className="btn-3d-primary grid size-16 place-items-center rounded-[20px] text-white">
-              <PartyPopper size={30} aria-hidden="true" />
-            </span>
-            <h1 className="font-display text-h1 text-ink">{t('setup.done.title')}</h1>
-            <p className="max-w-sm text-body text-ink-2">{t('setup.done.body')}</p>
-            <Button size="lg" onClick={() => void navigate('/app', { replace: true })}>
-              {t('setup.done.go')}
-            </Button>
-          </Card>
-        )}
+        <div className="flex flex-col gap-2">
+          <h1 className="font-display text-h1 text-ink">{t('setup.settings.title')}</h1>
+          <p className="text-body text-ink-2">{t('setup.settings.body')}</p>
+        </div>
+        <SettingsStep onDone={() => void navigate('/app', { replace: true })} />
       </main>
     </div>
   )
 }
 
-function SettingsStep({ onBack, onDone }: { onBack: () => void; onDone: () => void }) {
+function SettingsStep({ onDone }: { onDone: () => void }) {
   const { t } = useTranslation()
   const { gym, settings } = useOwnerGym()
   const finish = useFinishSetup(gym.id)
@@ -222,14 +157,9 @@ function SettingsStep({ onBack, onDone }: { onBack: () => void; onDone: () => vo
         </div>
       </Card>
       {formError && <FormError message={formError} />}
-      <div className="grid grid-cols-2 gap-3">
-        <Button variant="secondary" size="lg" onClick={onBack}>
-          {t('common.back')}
-        </Button>
-        <Button size="lg" disabled={finish.isPending} onClick={submit}>
-          {t('setup.settings.finish')}
-        </Button>
-      </div>
+      <Button size="lg" block disabled={finish.isPending} onClick={submit}>
+        {t('setup.settings.finish')}
+      </Button>
     </>
   )
 }

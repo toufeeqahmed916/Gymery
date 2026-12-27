@@ -37,17 +37,15 @@ import {
 
 type Stage = 'pick' | 'map' | 'preview' | 'done'
 
-/** Setup step: Excel/CSV import with column mapping, preview and phone duplicates (§7.2.1). */
+/** Excel/CSV import with column mapping, preview and phone duplicates (§7.2.1). */
 export function ImportStep({
   gymId,
   plans,
-  onBack,
-  onNext,
+  onDone,
 }: {
   gymId: string
   plans: Plan[]
-  onBack: () => void
-  onNext: () => void
+  onDone: () => void
 }) {
   const { t } = useTranslation()
   const input = useRef<HTMLInputElement>(null)
@@ -149,17 +147,6 @@ export function ImportStep({
     />
   )
 
-  const wizardNav = (
-    <div className="grid grid-cols-2 gap-3">
-      <Button variant="secondary" size="lg" onClick={onBack}>
-        {t('common.back')}
-      </Button>
-      <Button size="lg" onClick={onNext}>
-        {t('setup.members.next')}
-      </Button>
-    </div>
-  )
-
   if (stage === 'pick') {
     return (
       <>
@@ -182,7 +169,6 @@ export function ImportStep({
             {t('setup.import.sample')}
           </Button>
         </Card>
-        {wizardNav}
       </>
     )
   }
@@ -199,7 +185,9 @@ export function ImportStep({
           </p>
           <p className="text-body text-ink-3">{t('setup.import.doneBody')}</p>
         </Card>
-        {wizardNav}
+        <Button size="lg" block onClick={onDone}>
+          {t('setup.import.toMembers')}
+        </Button>
       </>
     )
   }

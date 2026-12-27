@@ -30,7 +30,7 @@ It is the third app in a family with **Hostelry** (hostel management) and **Esta
 - **There is NO public sign-up. Anywhere. Ever.** Supabase Auth sign-ups are disabled.
 - The public site has only: **Sign in**, **Forgot password**, **Get access** (marketing + WhatsApp button).
 - The founder (super admin) sells Gymery personally. After the gym owner pays, the super admin creates the gym and the owner account from the **/admin** panel with a **random temporary password**, and sends the email + temporary password to the owner on WhatsApp.
-- On first sign-in the owner **must change the password**, then goes through a 3-step setup.
+- On first sign-in the owner **must change the password**, then fills **one page, Payments and reminders**, and lands on the dashboard. Later sign-ins go straight to the dashboard.
 - **Single-user per gym, exactly like Hostelry and Estatery:** one owner login per gym. No staff accounts, no member accounts. Anyone at the gym desk uses the owner's app.
 - Members never sign up, log in or install anything. They get a private **member card link** on WhatsApp (see §7.4).
 - Each gym has a **subscription end date**. Owner is reminded 7 and 3 days before. If unpaid after the end date the gym becomes **read-only** (can view and export, cannot add or edit). Data is never deleted automatically.
@@ -40,10 +40,10 @@ It is the third app in a family with **Hostelry** (hostel management) and **Esta
 1. Owner finds Gymery (reel, referral, visit), opens `/get-access`, taps **"Get Gymery on WhatsApp"** (opens WhatsApp with a pre-filled message to the founder's number).
 2. Founder shows a **demo gym** (seeded sample data, read-only demo login).
 3. Owner pays (JazzCash / Easypaisa / bank transfer — outside the app).
-4. Founder opens `/admin` → **New gym**: gym name, slug, logo, city, address, owner name, owner email, owner phone, plan tier, subscription end date.
-5. System creates: auth user (temp password, `must_change_password = true`), `gyms` row with `owner_id` = that user, default membership plans, default message templates.
+4. Founder opens `/admin` → **Add client**: gym name, city, address, owner name, email, phone, and the **deal** (1/3/6/12 months or one-time, amount, paid by, note). There is **one plan**; the price is agreed with each client. The client waits under **Requests**; no login exists yet. After the client pays, the founder taps **Approve** (or Reject).
+5. On Approve the system records the first payment and creates: auth user (temp password, `must_change_password = true`), `gyms` row with `owner_id` = that user, default membership plans, default message templates.
 6. Admin panel shows the credentials once with a **"Send on WhatsApp"** button (wa.me link with the message pre-filled).
-7. Owner signs in → forced **Change password** → **Setup wizard**: (a) import members from Excel/CSV or add manually, (b) confirm plans and fees, (c) payment accounts (JazzCash/Easypaisa/bank numbers shown in reminders) and reminder settings. Then Home.
+7. Owner signs in → forced **Change password** → one page: **Payments and reminders** (payment accounts shown in reminders, reminder days) → Home. Excel/CSV import lives on the Members page.
 
 ---
 
@@ -327,7 +327,7 @@ The owner app follows **ref 1 (light) layout in deep plum**. The member card pag
 ### 7.2 Owner app (`/app`)
 Bottom nav (mobile): **Home · Members · (+) · Insights · More**. The "+" opens an action sheet: Add member, Collect fee, Check-in mode, Add lead, Add expense.
 
-1. **Setup wizard** (first login): import Excel/CSV (column mapping UI, preview, duplicates by phone) → plans & fees → payment accounts + reminder settings → done (calm success screen).
+1. **First login page**: payment accounts + reminder settings, once, then Home. **Members → Import from Excel** (`/app/members/import`): column mapping, preview, duplicates by phone.
 2. **Home**
    - `HeroCard` (collected this month vs expected, 3-stat strip)
    - `QuickActions`
@@ -352,8 +352,9 @@ Bottom nav (mobile): **Home · Members · (+) · Insights · More**. The "+" ope
 17. **Member QR cards** — printable/shareable QR card per member (gym logo, name, member code) as image or A4 PDF sheet.
 
 ### 7.3 Super admin (`/admin`)
-- Gyms list: name, city, owner, members count, last active, plan tier, subscription end, status (active/expiring/read-only/suspended), paid/unpaid.
-- New gym (see §2), edit gym, extend subscription (record platform payment: amount, method, period), suspend/reactivate, reset owner password (new temp password + WhatsApp share), demo gym reset (`npm run demo:setup`).
+- Gyms list: name, city, owner, members count, last active, agreed fee, subscription end (or Lifetime), status (active/expiring/read-only/suspended), paid/unpaid.
+- Tabs: **Requests** (Waiting · Approved · Rejected) · Gyms · To do · Settings.
+- Add client + Approve (see §2), edit gym, record next payment (amount, method, months or one-time; the dates follow), suspend/reactivate, reset owner password (new temp password + WhatsApp share), demo gym reset (`npm run demo:setup`).
 - **Open app** → the founder's own gym (`admin_open_own_gym()`, made on first use, never counted as a customer). A "Gymery admin" link in the app leads back. No support mode and no export of an owner's gym.
 - Platform dashboard: active gyms, MRR, renewals due this week.
 
@@ -437,7 +438,8 @@ Core tables:
 - `pt_packages`, `pt_sales` (sessions_total, sessions_used, trainer_id, price), `pt_sessions`
 - `workout_plans`, `diet_plans` (jsonb days/meals; calories, protein, carbs, fat), `measurements` (weight, body_fat, chest, waist, arms, photo_url, date). Progress photos: private `member-photos` bucket at `gym_id/progress/<measurement_id>.webp`, never on the member card
 - `expenses` — id, gym_id, category, amount, spent_at, note, receipt_url
-- Platform: `platform_payments` (gym_id, amount, method, period_from, period_to, note), `admin_actions` (super admin activity)
+- `gyms.fee_amount`, `gyms.fee_months` = the deal (months null = one-time, stored with `subscription_end` 2099-12-31 = lifetime). `plan_tier` is no longer used in the app
+- Platform: `client_requests` (waiting clients, super admin only; the `gym_from_request` trigger turns one into "approved" + first payment when its gym is created), `platform_payments` (gym_id, amount, method, period_from, period_to, note), `admin_actions` (super admin activity)
 
 **Views / RPCs:** `v_member_status`, `v_dues`, `v_today_dashboard(gym_id)`, `rpc_collect_payment(...)` (one transaction: payment + receipt number + invoice balance + membership extension), `rpc_checkin(member_code)`, `rpc_freeze`, `rpc_unfreeze`, `rpc_regenerate_card_token(member_id)`, **`get_member_card(token)`** (security definer, executable only by `service_role`, returns only the safe fields listed in §7.4).
 
@@ -504,7 +506,7 @@ Core tables:
 **Phase 1 — MVP (replace the register)** — acceptance: the owner (or whoever sits at the desk on the owner login) can run a full day without paper, and members receive their card link.
 4. Auth: login, forgot/reset, change-password, guards, sign-ups off. `/get-access` page.
 5. Super admin: gyms list, create gym + owner (Edge Function), reset password, subscription dates, read-only mode.
-6. Setup wizard incl. Excel/CSV import.
+6. First-login page and Excel/CSV import.
 7. Plans, members (list/profile/add/edit), memberships, freeze.
 8. Collect fee (partial payments, methods, screenshot upload, receipt numbering, receipt image + WhatsApp share), payments list, void.
 9. Check-in mode (QR + phone digits), attendance log, member QR card share, offline queue.

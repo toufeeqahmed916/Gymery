@@ -1,11 +1,10 @@
-import { useState } from 'react'
-import { Controller, type UseFormReturn } from 'react-hook-form'
+import type { ReactNode } from 'react'
+import { useFormContext } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import { SegmentedControl } from '@/components/shared/SegmentedControl'
 import { Field } from '@/components/ui/input'
-import { slugify, TIERS, type NewGymValues } from './schemas'
+import type { GymFieldValues } from './schemas'
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+export function FormSection({ title, children }: { title: string; children: ReactNode }) {
   return (
     <fieldset className="flex min-w-0 flex-col gap-4">
       <legend className="mb-4 text-micro text-ink-3 uppercase">{title}</legend>
@@ -14,62 +13,26 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   )
 }
 
-/**
- * Gym + owner + subscription fields, shared by New gym and Edit gym.
- * In edit mode the owner email is shown read-only (it is the login).
- */
-export function GymFields({
-  form,
-  mode,
-  logo,
-}: {
-  form: UseFormReturn<NewGymValues>
-  mode: 'create' | 'edit'
-  logo?: React.ReactNode
-}) {
+/** Gym + owner fields, shared by the client form and Edit gym (inside a FormProvider). */
+export function GymFields({ lockEmail = false }: { lockEmail?: boolean }) {
   const { t } = useTranslation()
   const {
     register,
-    control,
-    setValue,
     formState: { errors },
-  } = form
-  const [slugTouched, setSlugTouched] = useState(mode === 'edit')
-  const err = (key: keyof NewGymValues) => {
+  } = useFormContext<GymFieldValues>()
+  const err = (key: keyof GymFieldValues) => {
     const m = errors[key]?.message
     return m ? t(m as never) : undefined
   }
 
-  const nameField = register('gym_name')
-
   return (
-    <div className="flex flex-col gap-8">
-      <Section title={t('admin.form.gymSection')}>
-        {logo}
+    <>
+      <FormSection title={t('admin.form.gymSection')}>
         <Field
           label={t('admin.form.gymName')}
           autoComplete="organization"
           error={err('gym_name')}
-          {...nameField}
-          onChange={(e) => {
-            void nameField.onChange(e)
-            if (!slugTouched) {
-              setValue('slug', slugify(e.target.value), {
-                shouldValidate: form.formState.isSubmitted,
-              })
-            }
-          }}
-        />
-        <Field
-          label={t('admin.form.slug')}
-          hint={t('admin.form.slugHint')}
-          dir="ltr"
-          autoCapitalize="none"
-          spellCheck={false}
-          error={err('slug')}
-          {...register('slug', {
-            onChange: () => setSlugTouched(true),
-          })}
+          {...register('gym_name')}
         />
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label={t('admin.form.city')} error={err('city')} {...register('city')} />
@@ -85,9 +48,9 @@ export function GymFields({
           />
         </div>
         <Field label={t('admin.form.address')} error={err('address')} {...register('address')} />
-      </Section>
+      </FormSection>
 
-      <Section title={t('admin.form.ownerSection')}>
+      <FormSection title={t('admin.form.ownerSection')}>
         <Field
           label={t('admin.form.ownerName')}
           autoComplete="name"
@@ -95,17 +58,6 @@ export function GymFields({
           {...register('owner_name')}
         />
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Field
-            label={t('admin.form.ownerEmail')}
-            type="email"
-            inputMode="email"
-            autoComplete="email"
-            dir="ltr"
-            readOnly={mode === 'edit'}
-            className={mode === 'edit' ? 'opacity-70' : undefined}
-            error={err('owner_email')}
-            {...register('owner_email')}
-          />
           <Field
             label={t('admin.form.ownerPhone')}
             type="tel"
@@ -115,33 +67,20 @@ export function GymFields({
             error={err('owner_phone')}
             {...register('owner_phone')}
           />
-        </div>
-      </Section>
-
-      <Section title={t('admin.form.subscriptionSection')}>
-        <div className="flex flex-col gap-1.5">
-          <span className="text-caption text-ink-2">{t('admin.form.planTier')}</span>
-          <Controller
-            control={control}
-            name="plan_tier"
-            render={({ field }) => (
-              <SegmentedControl
-                label={t('admin.form.planTier')}
-                value={field.value}
-                onChange={field.onChange}
-                options={TIERS.map((tier) => ({ value: tier, label: t(`admin.tiers.${tier}`) }))}
-              />
-            )}
+          <Field
+            label={t('admin.form.ownerEmail')}
+            hint={lockEmail ? undefined : t('admin.form.ownerEmailHint')}
+            type="email"
+            inputMode="email"
+            autoComplete="email"
+            dir="ltr"
+            readOnly={lockEmail}
+            className={lockEmail ? 'opacity-70' : undefined}
+            error={err('owner_email')}
+            {...register('owner_email')}
           />
         </div>
-        <Field
-          label={t('admin.form.subscriptionEnd')}
-          type="date"
-          dir="ltr"
-          error={err('subscription_end')}
-          {...register('subscription_end')}
-        />
-      </Section>
-    </div>
+      </FormSection>
+    </>
   )
 }

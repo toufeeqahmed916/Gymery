@@ -391,6 +391,11 @@
       "bank": "Bank",
       "raast": "Raast",
       "other": "Other"
+    },
+    "deal": {
+      "once": "{{amount}} one-time",
+      "every_one": "{{amount}} / month",
+      "every_other": "{{amount}} / {{count}} months"
     }
   },
   "empty": {
@@ -522,9 +527,11 @@
       "trainer_not_found": "That trainer no longer exists.",
       "addon_not_found": "That add-on is no longer on sale.",
       "charge_not_found": "This charge no longer exists.",
-      "charge_has_payments": "A payment was already recorded for this add-on, so it can’t be removed."
+      "charge_has_payments": "A payment was already recorded for this add-on, so it can’t be removed.",
+      "already_lifetime": "This gym has already paid once for lifetime access."
     },
-    "dbUpdateNeeded": "This needs a database update that hasn’t been installed yet. Ask Gymery support."
+    "dbUpdateNeeded": "This needs a database update that hasn’t been installed yet. Ask Gymery support.",
+    "clientWaiting": "A client with this email is already waiting."
   },
   "auth": {
     "email": "Email",
@@ -631,7 +638,6 @@
     "nav": "Admin navigation",
     "dashboard": "Dashboard",
     "gyms": "Gyms",
-    "newGym": "New gym",
     "searchGyms": "Search gym, owner, city",
     "stats": {
       "active": "Active gyms",
@@ -659,11 +665,6 @@
       "suspended": "Suspended",
       "demo": "Demo"
     },
-    "tiers": {
-      "starter": "Starter",
-      "growth": "Growth",
-      "pro": "Pro"
-    },
     "members_one": "{{count}} member",
     "members_other": "{{count}} members",
     "endsOn": "Ends {{date}}",
@@ -673,16 +674,12 @@
     "lastPaid": "Last paid {{amount}} on {{date}}",
     "unpaid": "No payment recorded",
     "empty": "No gyms yet",
-    "emptyBody": "Create the first gym after the owner pays.",
+    "emptyBody": "Add a client and approve after they pay.",
     "noMatch": "No gyms match this search.",
     "form": {
       "gymSection": "Gym",
       "ownerSection": "Owner login",
-      "subscriptionSection": "Subscription",
       "gymName": "Gym name",
-      "slug": "Web name",
-      "slugHint": "Lowercase letters, numbers and dashes, e.g. iron-fitness",
-      "slugInvalid": "Use 3–40 lowercase letters, numbers or dashes",
       "logo": "Logo",
       "logoHint": "PNG or JPG. Made smaller automatically.",
       "chooseLogo": "Choose logo",
@@ -696,14 +693,13 @@
       "ownerEmail": "Owner email",
       "ownerPhone": "Owner phone (WhatsApp)",
       "phoneInvalid": "Use a mobile number like 03001234567",
-      "planTier": "Plan",
       "subscriptionEnd": "Subscription ends",
-      "create": "Create gym + owner login",
-      "creating": "Creating…",
-      "nameShort": "At least 2 characters"
+      "nameShort": "At least 2 characters",
+      "ownerEmailHint": "They sign in with this email",
+      "subscriptionEndHint": "Only change this to correct a date. Payments move it by themselves."
     },
     "created": {
-      "title": "Gym created",
+      "title": "Client approved",
       "resetTitle": "New temporary password",
       "body": "Send these sign-in details to the owner now. The password is shown only once.",
       "tempPassword": "Temporary password",
@@ -711,7 +707,6 @@
       "sendWa": "Send on WhatsApp",
       "waMessage": "Assalam o Alaikum {{name}}! Your Gymery account for {{gym}} is ready.\n\nSign in: {{url}}\nEmail: {{email}}\nTemporary password: {{password}}\n\nYou will choose your own password when you first sign in.",
       "resetWaMessage": "Assalam o Alaikum {{name}}, your Gymery password for {{gym}} has been reset.\n\nSign in: {{url}}\nEmail: {{email}}\nTemporary password: {{password}}\n\nYou will choose a new password when you sign in.",
-      "logoFailed": "Gym created, but the logo could not be uploaded. Add it again from the gym page.",
       "openGym": "Open gym"
     },
     "detail": {
@@ -719,14 +714,7 @@
       "subscription": "Subscription",
       "edit": "Edit details",
       "saved": "Saved",
-      "recordPayment": "Record subscription payment",
-      "amount": "Amount (Rs)",
-      "amountInvalid": "Enter an amount in rupees",
-      "method": "Paid by",
-      "periodFrom": "From",
-      "periodTo": "Till",
-      "periodInvalid": "Till must be on or after From",
-      "note": "Note",
+      "recordPayment": "Record next payment",
       "record": "Record payment",
       "recorded": "Payment recorded · subscription extended",
       "history": "Payment history",
@@ -747,22 +735,23 @@
       "receiptPrefix": "Receipt prefix",
       "notFound": "Gym not found",
       "createdLabel": "Created",
-      "lastActiveLabel": "Last active"
+      "lastActiveLabel": "Last active",
+      "recordHint": "The new period starts when the current one ends."
     },
     "openApp": "Open app",
     "openAppHint": "Your own gym",
-    "addGym": "Add gym",
     "tabs": {
       "label": "Admin sections",
       "todo": "To do",
       "gyms": "Gyms",
-      "settings": "Settings"
+      "settings": "Settings",
+      "requests": "Requests"
     },
     "mrrLine": "{{amount}} expected every month",
     "tiles": {
       "renewals": "Renewals due",
       "gyms": "Gyms",
-      "look": "Need a look"
+      "requests": "New requests"
     },
     "todo": {
       "label": "Filter to-do list",
@@ -773,7 +762,7 @@
       "emptyBody": {
         "renewal": "No gym needs to renew in the next 7 days.",
         "ended": "No subscription has ended.",
-        "notStarted": "Every owner has signed in and finished setup."
+        "notStarted": "Every owner has signed in and finished their first page."
       },
       "daysLeft_one": "{{count}} day left",
       "daysLeft_other": "{{count}} days left",
@@ -787,6 +776,50 @@
     "settings": {
       "account": "Account",
       "appearance": "Language and theme"
+    },
+    "addClient": "Add client",
+    "editClient": "Edit client",
+    "addClientHint": "No login is created until you approve.",
+    "saveClient": "Save client",
+    "deal": {
+      "title": "Your deal",
+      "period": "Paying for",
+      "periods": {
+        "1": "1 month",
+        "3": "3 months",
+        "6": "6 months",
+        "12": "12 months",
+        "once": "One-time"
+      },
+      "amount": "Amount (Rs)",
+      "amountHint": "The total this client pays for the time chosen above",
+      "amountInvalid": "Enter an amount in rupees",
+      "method": "Paid by",
+      "note": "Note or transaction ID (optional)",
+      "noteShort": "Note",
+      "lifetime": "Lifetime",
+      "lifetimeHint": "Paid once, never ends"
+    },
+    "requests": {
+      "label": "Filter requests",
+      "pending": "Waiting",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "emptyBody": {
+        "pending": "No client is waiting. Add one when you agree on a price.",
+        "approved": "Clients you approve show here.",
+        "rejected": "Clients you reject show here."
+      },
+      "approve": "Approve",
+      "approving": "Creating login…",
+      "reject": "Reject",
+      "approveHint": "Approve after the client has paid. It creates the login and records this payment.",
+      "moveBack": "Move back to waiting",
+      "movedBack": "Moved back to waiting",
+      "movedOut": "Request rejected",
+      "added": "Added",
+      "decided": "Approved on",
+      "notFound": "This client is no longer waiting."
     }
   },
   "form": {
@@ -798,17 +831,6 @@
     "nameShort": "Enter at least 2 letters"
   },
   "setup": {
-    "stepOf": "Step {{step}} of {{total}}",
-    "plans": {
-      "title": "Your plans and fees",
-      "body": "Check the plans your gym sells. Edit fees, add plans or turn off the ones you don’t use.",
-      "next": "Plans look right"
-    },
-    "members": {
-      "title": "Add your members",
-      "body": "Import your register from Excel or CSV, or skip and add members one by one later.",
-      "next": "Next"
-    },
     "settings": {
       "title": "Payments and reminders",
       "body": "These details go into the WhatsApp reminders your members receive.",
@@ -824,12 +846,7 @@
       "remindersInvalid": "Use numbers like 7, 3, 1",
       "block": "Stop expired members at check-in",
       "blockHint": "Off = allow with a warning",
-      "finish": "Finish setup"
-    },
-    "done": {
-      "title": "You’re all set",
-      "body": "Your gym is ready. Add members, renew plans and send member cards from your phone.",
-      "go": "Go to home"
+      "finish": "Save and open dashboard"
     },
     "import": {
       "pickTitle": "Import from Excel or CSV",
@@ -880,7 +897,10 @@
       "importN_other": "Import {{count}} members",
       "doneTitle_one": "{{count}} member imported",
       "doneTitle_other": "{{count}} members imported",
-      "doneBody": "You can edit any of them later from Members."
+      "doneBody": "You can edit any of them later from Members.",
+      "pageTitle": "Import from Excel",
+      "pageHint": "Bring your whole register in at once.",
+      "toMembers": "See members"
     }
   },
   "payments": {
@@ -1187,12 +1207,14 @@
     },
     "subscription": {
       "title": "Gymery subscription",
-      "plan": "Plan",
       "ends": "Paid till",
       "active_one": "Active · {{count}} day left",
       "active_other": "Active · {{count}} days left",
       "readOnly": "Subscription ended. The gym is read-only until it is renewed.",
-      "suspended": "This gym is paused by Gymery."
+      "suspended": "This gym is paused by Gymery.",
+      "fee": "Fee",
+      "lifetime": "Active · paid once, never ends",
+      "noEnd": "Lifetime"
     },
     "export": {
       "title": "Your data",

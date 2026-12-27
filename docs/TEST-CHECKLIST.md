@@ -74,10 +74,12 @@ Part A is for now, on your computer. Part B is for a real phone, after the app i
 
 ### Founder panel
 
-- [ ] **A24. New gym.** Sign in as admin → **New gym**. Use an email you own and your own number.
-      Expect: the password shows once and the WhatsApp text is ready.
+- [ ] **A24. Add client and approve.** Sign in as admin → **Add client**. Use an email you own and your own number, choose the months or One-time and the amount → **Save client** → **Approve**.
+  - Expect: it waits under Requests with no login; Approve shows the email and temporary password once, and the gym page shows your price and the payment.
 - [ ] **A25. First sign-in.** Sign in as that new owner in a private window.
-      Expect: you must choose a new password, then the 3 setup steps. Use **Download sample file** to test the Excel import.
+  - Expect: new password → Payments and reminders page → dashboard. Sign out and in again: straight to the dashboard.
+- [ ] **A25b. Import.** Members → Excel button → **Download sample file** → fill 3 rows → import.
+  - Expect: the 3 members are in the list; importing the same file again skips them.
 - [ ] **A26. Suspend.** Suspend the **new** gym, then reload the new gym in the private window (never suspend a real gym for a test).
       Expect: a banner, and nothing can be added or changed. Then **Reactivate gym**.
 - [ ] **A27. Forgot password.** On the sign-in page tap **Forgot?** with an email you own.
