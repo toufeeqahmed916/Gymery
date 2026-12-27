@@ -25,7 +25,7 @@ import { SegmentedControl } from '@/components/shared/SegmentedControl'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { useOwnerGym } from '@/features/app/owner'
-import { useLeads } from '@/features/leads/api'
+import { useLeads, useSaveLead } from '@/features/leads/api'
 import { useMembers, usePhotoUrls } from '@/features/members/api'
 import { cardLink } from '@/features/members/lib'
 import { cn } from '@/lib/cn'
@@ -64,6 +64,7 @@ export default function MessagesPage() {
   const queue = useMessageQueue(gym.id, !readOnly)
   const members = useMembers(gym.id)
   const leads = useLeads(gym.id)
+  const saveLead = useSaveLead(gym.id)
   const setStatus = useSetMessageStatus(gym.id)
   const [tab, setTab] = useState<Tab>('todo')
   const today = todayPK()
@@ -123,6 +124,9 @@ export default function MessagesPage() {
       : item.text
     openWhatsApp(c.phone, text)
     change(item.id, 'sent')
+    // Same as "Follow up" on the Leads screen: a new lead is now contacted.
+    if (item.lead_id && leadById.get(item.lead_id)?.stage === 'new')
+      saveLead.mutate({ id: item.lead_id, values: { stage: 'contacted' } })
   }
 
   const done = sum.sent + sum.skipped

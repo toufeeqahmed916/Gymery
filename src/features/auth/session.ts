@@ -105,7 +105,6 @@ i18n.on('languageChanged', (lang) => {
 })
 
 export async function signOut() {
-  sessionStorage.removeItem('gymery.supportGym')
   const { error } = await supabase.auth.signOut()
   // Offline, supabase-js keeps the session: remove it here so the device is signed out.
   if (error) localStorage.removeItem(SESSION_KEY)
@@ -172,50 +171,25 @@ function touchLastActive(gymId: string) {
     })
 }
 
-// ---------------------------------------------------------------- support mode
-// The super admin can open a gym "as its owner" (§7.3). Read-only in the UI,
-// logged in admin_actions. The chosen gym lives in sessionStorage (this tab only).
+// ---------------------------------------------------------------- owner app
 
-const SUPPORT_KEY = 'gymery.supportGym'
-
-export const supportGymQuery = (gymId: string) =>
-  queryOptions({
-    queryKey: ['support', gymId] as const,
-    queryFn: async () => {
-      const { data, error } = await supabase.from('gyms').select('*').eq('id', gymId).maybeSingle()
-      if (error) throw error
-      return data
-    },
-    staleTime: 60_000,
-  })
-
-export async function startSupport(gymId: string) {
-  const { error } = await supabase.rpc('admin_support_view', { p_gym_id: gymId })
+/** "Open app" in the admin panel: the founder's own gym, made on first use. */
+export async function openOwnGym() {
+  const { error } = await supabase.rpc('admin_open_own_gym')
   if (error) throw error
-  sessionStorage.setItem(SUPPORT_KEY, gymId)
+  await refreshAuthState()
 }
 
-export function stopSupport() {
-  sessionStorage.removeItem(SUPPORT_KEY)
-}
-
-export type OwnerContext = AuthState & { gym: Gym; support: boolean }
+export type OwnerContext = AuthState & { gym: Gym }
 
 export async function ownerLoader(): Promise<OwnerContext> {
   const state = await getAuthState()
-  if (state?.profile.is_super_admin && !state.profile.must_change_password) {
-    const gymId = sessionStorage.getItem(SUPPORT_KEY)
-    const gym = gymId ? await queryClient.ensureQueryData(supportGymQuery(gymId)) : null
-    if (!gym) {
-      stopSupport()
-      throw redirect('/admin')
-    }
-    return { ...state, gym, support: true }
-  }
-  if (homePath(state) !== '/app') throw redirect(homePath(state))
+  // The founder's home is /admin, but they can also use the app for their own gym.
+  const founder = state?.profile.is_super_admin && !state.profile.must_change_password && state.gym
+  if (!founder && homePath(state) !== '/app') throw redirect(homePath(state))
   const owner = state as AuthState & { gym: Gym }
   touchLastActive(owner.gym.id)
-  return { ...owner, support: false }
+  return owner
 }
 
 export async function setupLoader(): Promise<OwnerContext> {
@@ -223,7 +197,7 @@ export async function setupLoader(): Promise<OwnerContext> {
   if (homePath(state) !== '/setup') throw redirect(homePath(state))
   const owner = state as AuthState & { gym: Gym }
   touchLastActive(owner.gym.id)
-  return { ...owner, support: false }
+  return owner
 }
 
 export async function noGymLoader() {

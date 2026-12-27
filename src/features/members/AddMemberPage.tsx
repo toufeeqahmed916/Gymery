@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ChevronDown, UserPlus } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useForm, useWatch, type UseFormReturn } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useSearchParams } from 'react-router'
@@ -122,7 +122,11 @@ export default function AddMemberPage() {
     syncPayment({ plan: p, admission: String(p?.admission_fee ?? 0) })
   }
 
+  // Two very fast taps can both get in before the button turns off.
+  const saving = useRef(false)
+
   const onSubmit = async (v: NewMemberValues) => {
+    if (saving.current) return
     setFormError(null)
     if (plan && toRupees(v.discount) > plan.price) {
       form.setError('discount', { message: 'members.form.discountTooHigh' })
@@ -132,6 +136,7 @@ export default function AddMemberPage() {
       form.setError('payment_amount', { message: 'members.form.payTooHigh' })
       return
     }
+    saving.current = true
     try {
       const result = await addMember.mutateAsync({
         id: memberId,
@@ -165,6 +170,8 @@ export default function AddMemberPage() {
     } catch (e) {
       console.error(e)
       setFormError(errorMessage(e))
+    } finally {
+      saving.current = false
     }
   }
 
@@ -181,7 +188,11 @@ export default function AddMemberPage() {
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-5">
       <PageHeader title={t('actions.addMember')} onBack={() => void navigate('/app/members')} />
 
-      <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="flex flex-col gap-4">
+      <form
+        onSubmit={(e) => void form.handleSubmit(onSubmit)(e)}
+        noValidate
+        className="flex flex-col gap-4"
+      >
         <Card className="flex flex-col gap-4">
           <PhotoPicker name={name} file={photo} onChange={setPhoto} />
           <MemberBasics

@@ -644,7 +644,7 @@ function DisplayCard() {
 
 function SubscriptionCard() {
   const { t } = useTranslation()
-  const { gym } = useOwnerGym()
+  const { gym, isAdmin } = useOwnerGym()
   const access = gymAccess(gym)
   const history = usePlatformPayments(gym.id)
   const [exporting, setExporting] = useState(false)
@@ -671,25 +671,33 @@ function SubscriptionCard() {
   }
 
   return (
-    <SettingsCard id="subscription" icon={CalendarCheck} title={t('settings.subscription.title')}>
-      <dl className="grid grid-cols-2 gap-3">
-        <div className="rounded-tile bg-surface-2 p-3">
-          <dt className="text-caption text-ink-3">{t('settings.subscription.plan')}</dt>
-          <dd className="text-title text-ink capitalize">{gym.plan_tier}</dd>
-        </div>
-        <div className="rounded-tile bg-surface-2 p-3">
-          <dt className="text-caption text-ink-3">{t('settings.subscription.ends')}</dt>
-          <dd className="text-title text-ink num">{formatDate(gym.subscription_end)}</dd>
-        </div>
-      </dl>
-      <p
-        className={cn(
-          'text-body font-medium',
-          access.kind === 'active' || access.kind === 'demo' ? 'text-ink-2' : 'text-danger',
-        )}
-      >
-        {status}
-      </p>
+    <SettingsCard
+      id="subscription"
+      icon={isAdmin ? Download : CalendarCheck}
+      title={t(isAdmin ? 'settings.export.title' : 'settings.subscription.title')}
+    >
+      {!isAdmin && (
+        <>
+          <dl className="grid grid-cols-2 gap-3">
+            <div className="rounded-tile bg-surface-2 p-3">
+              <dt className="text-caption text-ink-3">{t('settings.subscription.plan')}</dt>
+              <dd className="text-title text-ink capitalize">{gym.plan_tier}</dd>
+            </div>
+            <div className="rounded-tile bg-surface-2 p-3">
+              <dt className="text-caption text-ink-3">{t('settings.subscription.ends')}</dt>
+              <dd className="text-title text-ink num">{formatDate(gym.subscription_end)}</dd>
+            </div>
+          </dl>
+          <p
+            className={cn(
+              'text-body font-medium',
+              access.kind === 'active' || access.kind === 'demo' ? 'text-ink-2' : 'text-danger',
+            )}
+          >
+            {status}
+          </p>
+        </>
+      )}
       {history.data && history.data.length > 0 && (
         <ul className="flex flex-col divide-y divide-border">
           {history.data.map((p) => (
@@ -703,7 +711,7 @@ function SubscriptionCard() {
         </ul>
       )}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        {SALES_WHATSAPP && (
+        {SALES_WHATSAPP && !isAdmin && (
           <Button
             variant="whatsapp"
             size="lg"
@@ -735,9 +743,8 @@ function SubscriptionCard() {
 function AccountCard() {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const { gym, support } = useOwnerGym()
+  const { gym } = useOwnerGym()
   const [pwOpen, setPwOpen] = useState(false)
-  if (support) return null
 
   return (
     <SettingsCard id="account" icon={KeyRound} title={t('settings.account.title')}>

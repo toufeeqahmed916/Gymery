@@ -196,7 +196,7 @@ function ItemList({ items }: { items: string[] }) {
 
 function Diet({ plan }: { plan: NonNullable<MemberCard['diet']> }) {
   const { t } = useTranslation()
-  const meals = readBlocks(plan.meals)
+  const meals = readBlocks(plan.meals).filter((m) => m.items.length > 0)
   const macros = (['calories', 'protein', 'carbs', 'fat'] as const).filter((k) => plan[k])
   return (
     <Box icon={Apple} title={t('card.dietTitle')}>

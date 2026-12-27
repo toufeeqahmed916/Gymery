@@ -1,12 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRouteLoaderData } from 'react-router'
 import { gymAccess } from '@/features/auth/access'
-import {
-  authStateQuery,
-  supportGymQuery,
-  type Gym,
-  type OwnerContext,
-} from '@/features/auth/session'
+import { authStateQuery, type Gym, type OwnerContext } from '@/features/auth/session'
 import type { GymSettings, Json } from '@/types/database'
 
 export const DEFAULT_SETTINGS: GymSettings = {
@@ -42,9 +37,10 @@ export const gymKeys = {
 export type OwnerGym = {
   gym: Gym
   settings: GymSettings
-  /** Support mode, read-only or suspended gym: hide every write action. */
+  /** Read-only or suspended gym: hide every write action. */
   readOnly: boolean
-  support: boolean
+  /** The founder in their own gym: link back to /admin, no subscription to show. */
+  isAdmin: boolean
 }
 
 /**
@@ -57,15 +53,14 @@ export function useOwnerGym(): OwnerGym {
   const ctx = app ?? setup
   if (!ctx) throw new Error('useOwnerGym outside the owner routes')
 
-  const auth = useQuery({ ...authStateQuery, enabled: !ctx.support })
-  const support = useQuery({ ...supportGymQuery(ctx.gym.id), enabled: ctx.support })
-  const gym = (ctx.support ? support.data : auth.data?.gym) ?? ctx.gym
+  const auth = useQuery(authStateQuery)
+  const gym = auth.data?.gym ?? ctx.gym
 
   return {
     gym,
     settings: gymSettings(gym.settings),
-    readOnly: ctx.support || gymAccess(gym).kind !== 'active',
-    support: ctx.support,
+    readOnly: gymAccess(gym).kind !== 'active',
+    isAdmin: ctx.profile.is_super_admin,
   }
 }
 

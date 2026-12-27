@@ -207,8 +207,12 @@ function Profile({ detail }: { detail: MemberDetail }) {
                 1,
               )}
               status={(status?.status ?? 'expired') as Status}
-              onRenew={readOnly ? undefined : () => setSheet('renew')}
-              onFreeze={readOnly ? undefined : () => setSheet('freeze')}
+              onRenew={readOnly || !member.active ? undefined : () => setSheet('renew')}
+              onFreeze={
+                readOnly || !member.active || current.end_date < today
+                  ? undefined
+                  : () => setSheet('freeze')
+              }
             />
             {currentFreezes.map((f) => (
               <div

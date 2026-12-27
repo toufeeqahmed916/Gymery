@@ -51,7 +51,7 @@ It is the third app in a family with **Hostelry** (hostel management) and **Esta
 
 | User | Where | Can |
 | --- | --- | --- |
-| **Super admin** (the founder) | `/admin` | Everything across all gyms: create/suspend gyms, create/reset owner logins, set subscription dates, see platform income, support mode (view a gym as its owner) |
+| **Super admin** (the founder) | `/admin` | Everything across all gyms: create/suspend gyms, create/reset owner logins, set subscription dates, see platform income. **Cannot open or read the data inside an owner's gym** (founder's decision, 2026-12-27; enforced by RLS). "Open app" opens the founder's **own** gym |
 | **Gym owner** | `/app` | Everything in their own gym. One login per gym; whoever sits at the desk uses it |
 | Member | no login | Opens their private member card link (`/m/:token`) from WhatsApp in any browser. Read-only. Nothing to install |
 
@@ -91,7 +91,7 @@ Same stack as Estatery/Hostelry. Do not add paid services.
 
 ### Supabase free plan rules
 - Daily gym use keeps the project active; it pauses after ~1 week of no activity.
-- **No automatic backups on free plan** → provide `scripts/backup.ts` (or a documented `supabase db dump` command) and a super-admin "Export all data" button. Founder runs it weekly.
+- **No automatic backups on free plan** → provide `scripts/backup.ts` (or a documented `supabase db dump` command) (no per-gym export in the admin panel: owners export their own data). Founder runs it weekly.
 - Keep storage small: compress images client-side (max 1280px, WebP/JPEG ~0.75) before upload. Logos ≤ 200 KB, member photos ≤ 150 KB, payment screenshots ≤ 300 KB.
 
 ---
@@ -353,7 +353,8 @@ Bottom nav (mobile): **Home · Members · (+) · Insights · More**. The "+" ope
 
 ### 7.3 Super admin (`/admin`)
 - Gyms list: name, city, owner, members count, last active, plan tier, subscription end, status (active/expiring/read-only/suspended), paid/unpaid.
-- New gym (see §2), edit gym, extend subscription (record platform payment: amount, method, period), suspend/reactivate, reset owner password (new temp password + WhatsApp share), support mode (view-as, logged), export a gym's data, demo gym reset.
+- New gym (see §2), edit gym, extend subscription (record platform payment: amount, method, period), suspend/reactivate, reset owner password (new temp password + WhatsApp share), demo gym reset (`npm run demo:setup`).
+- **Open app** → the founder's own gym (`admin_open_own_gym()`, made on first use, never counted as a customer). A "Gymery admin" link in the app leads back. No support mode and no export of an owner's gym.
 - Platform dashboard: active gyms, MRR, renewals due this week.
 
 ### 7.4 Member card page (`/m/:token`, no login, no install, dark theme)
@@ -436,7 +437,7 @@ Core tables:
 - `pt_packages`, `pt_sales` (sessions_total, sessions_used, trainer_id, price), `pt_sessions`
 - `workout_plans`, `diet_plans` (jsonb days/meals; calories, protein, carbs, fat), `measurements` (weight, body_fat, chest, waist, arms, photo_url, date). Progress photos: private `member-photos` bucket at `gym_id/progress/<measurement_id>.webp`, never on the member card
 - `expenses` — id, gym_id, category, amount, spent_at, note, receipt_url
-- Platform: `platform_payments` (gym_id, amount, method, period_from, period_to, note), `admin_actions` (super admin activity, incl. support mode)
+- Platform: `platform_payments` (gym_id, amount, method, period_from, period_to, note), `admin_actions` (super admin activity)
 
 **Views / RPCs:** `v_member_status`, `v_dues`, `v_today_dashboard(gym_id)`, `rpc_collect_payment(...)` (one transaction: payment + receipt number + invoice balance + membership extension), `rpc_checkin(member_code)`, `rpc_freeze`, `rpc_unfreeze`, `rpc_regenerate_card_token(member_id)`, **`get_member_card(token)`** (security definer, executable only by `service_role`, returns only the safe fields listed in §7.4).
 
@@ -444,7 +445,7 @@ Core tables:
 - Helper `my_gym_id()` (security definer): returns `gyms.id` where `owner_id = auth.uid()`.
 - Every gym table: `gym_id = my_gym_id()` for select/insert/update/delete (payments: no delete, void only).
 - Writes denied when `gyms.status <> 'active'` (read-only/suspended).
-- Super admin bypass via `profiles.is_super_admin` (checked in a security-definer helper).
+- The super admin has **no** bypass on gym data: the panel only uses the `admin_*` definer functions (checked by `require_super_admin()`), which return gym name, owner contact, member count and subscription.
 - `anon` role has **no** table or RPC access at all.
 - The demo gym is read-only for its login (`gym_can_write` excludes `is_demo`); only `npm run demo:setup` fills it.
 - File columns may only point into the gym's own folder (`own_file` checks); `gyms.settings` is checked by `valid_gym_settings`. New settings that the daily jobs cast to numbers must be added there.
@@ -475,7 +476,7 @@ Core tables:
 - PWA: installable, app shell cached, `display: standalone`, theme colour `#35063E`, plum maskable icons.
 - Check-ins, new members and payments created offline go to a Dexie queue with a local id; sync on reconnect; show "Offline — 3 items will sync" banner. Server RPCs must be idempotent (client-generated UUIDs).
 - Member list cached for scanner lookup by `member_code`.
-- Last-seen gym data is saved on the device (`src/lib/persist.ts`, IndexedDB, 7 days): instant reloads and offline viewing. Never saved for the super admin, support mode or member cards; wiped on sign-out. Raise `VERSION` there when cached data changes shape.
+- Last-seen gym data is saved on the device (`src/lib/persist.ts`, IndexedDB, 7 days): instant reloads and offline viewing. Never saved for the super admin or member cards; wiped on sign-out. Raise `VERSION` there when cached data changes shape.
 - Target: first load < 200 KB JS gzip for the login route (code-split by route), Lighthouse PWA + performance ≥ 90 on mid Android.
 
 ---

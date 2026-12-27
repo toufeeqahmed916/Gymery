@@ -78,10 +78,10 @@ async function uploadLogo(gymId: string, file: File): Promise<string> {
     .upload(path, blob, { contentType: 'image/webp', upsert: true })
   if (error) throw error
   const { data } = supabase.storage.from('logos').getPublicUrl(path)
-  const { error: updateError } = await supabase
-    .from('gyms')
-    .update({ logo_url: data.publicUrl })
-    .eq('id', gymId)
+  const { error: updateError } = await supabase.rpc('admin_set_gym_logo', {
+    p_gym_id: gymId,
+    p_logo_url: data.publicUrl,
+  })
   if (updateError) throw updateError
   return data.publicUrl
 }
@@ -197,17 +197,4 @@ export function useResetOwnerPassword(gymId: string) {
     },
     onSuccess: () => void qc.invalidateQueries({ queryKey: adminKeys.gyms }),
   })
-}
-
-/** Downloads every row of one gym as JSON (§4 "Export all data"). */
-export async function exportGym(gymId: string, slug: string) {
-  const { data, error } = await supabase.rpc('admin_export_gym', { p_gym_id: gymId })
-  if (error) throw error
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = `gymery-${slug}-${new Date().toISOString().slice(0, 10)}.json`
-  a.click()
-  URL.revokeObjectURL(url)
 }

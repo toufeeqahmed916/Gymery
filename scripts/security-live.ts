@@ -60,7 +60,7 @@ const RPCS: [string, Record<string, unknown>][] = [
   ['get_member_card', { p_token: 'x'.repeat(32) }],
   ['admin_list_gyms', {}],
   ['admin_platform_stats', {}],
-  ['admin_export_gym', { p_gym_id: '00000000-0000-4000-8000-000000000000' }],
+  ['admin_open_own_gym', {}],
   ['v_today_dashboard', {}],
 ]
 await check('cannot call database functions', async () => {

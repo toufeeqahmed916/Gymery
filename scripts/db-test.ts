@@ -438,6 +438,47 @@ async function main() {
     )
     assert.equal(back.end_date, ms.end_date)
   })
+  await test('freezing after a renewal moves the next plan too, unfreeze moves it back', async () => {
+    const plan = await one<{ plan_id: string }>(
+      `select plan_id from public.memberships where member_id = $1 limit 1`,
+      [memberA],
+    )
+    const chain = () =>
+      rows<{ id: string; s: string; e: string; due: string | null }>(
+        `select ms.id, ms.start_date::text s, ms.end_date::text e, i.due_date::text due
+           from public.memberships ms
+           left join public.invoices i on i.membership_id = ms.id and i.type = 'membership' and i.balance > 0
+          where ms.member_id = $1 and ms.status <> 'cancelled' and ms.end_date >= current_date
+          order by ms.start_date`,
+        [memberA],
+      )
+    const day = (iso: string, n: number) =>
+      new Date(Date.parse(iso) + n * 86400000).toISOString().slice(0, 10)
+    await as('authenticated', ownerA, () =>
+      db.query(`select public.rpc_add_membership($1, $2)`, [memberA, plan.plan_id]),
+    )
+    const before = await chain()
+    assert.ok(before.length >= 2, 'a current and a next plan')
+    const [cur, next] = [before[0]!, before[1]!]
+    assert.equal(next.s, day(cur.e, 1))
+    const f = await as('authenticated', ownerA, () =>
+      one<{ id: string }>(`select id from public.rpc_freeze($1, $2::date, $2::date + 2)`, [
+        cur.id,
+        cur.e,
+      ]),
+    )
+    const frozen = await chain()
+    for (let i = 1; i < frozen.length; i++) {
+      assert.equal(frozen[i]!.s, day(frozen[i - 1]!.e, 1), 'no overlap, no gap')
+      assert.equal(frozen[i]!.e, day(before[i]!.e, 3), 'full length kept')
+    }
+    const unpaid = frozen.at(-1)!
+    assert.equal(unpaid.due, unpaid.s, 'unpaid fee is due when the plan starts')
+    await as('authenticated', ownerA, () => db.query(`select public.rpc_unfreeze($1)`, [f.id]))
+    assert.deepEqual(await chain(), before)
+    await db.query(`delete from public.invoices where membership_id = $1`, [before.at(-1)!.id])
+    await db.query(`delete from public.memberships where id = $1`, [before.at(-1)!.id])
+  })
   await test('card token cannot be edited directly; regenerate works', async () => {
     await as('authenticated', ownerA, () =>
       fails(
@@ -524,10 +565,63 @@ async function main() {
   })
 
   console.log('Super admin')
-  await test('super admin sees all gyms and members', async () => {
+  await test('super admin sees and changes nothing inside owners’ gyms', async () => {
+    const tables = await rows<{ t: string }>(
+      `select c.relname t from pg_class c
+         join pg_attribute a on a.attrelid = c.oid and a.attname = 'gym_id'
+        where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'v')
+          and c.relname <> 'admin_actions'
+          and has_table_privilege('authenticated', c.oid, 'select')`,
+    )
+    assert.ok(tables.length >= 20)
     await as('authenticated', superId, async () => {
-      assert.equal((await rows(`select * from public.gyms`)).length, 3)
-      assert.equal((await rows(`select * from public.members`)).length, 2)
+      for (const { t } of tables) {
+        assert.equal((await rows(`select 1 from public.${t}`)).length, 0, `${t} is visible`)
+      }
+      assert.equal((await rows(`select * from public.gyms`)).length, 0)
+      assert.equal((await rows(`select * from public.profiles`)).length, 1)
+      const hit = await db.query(`update public.members set full_name = 'x' returning 1`)
+      assert.equal(hit.rows.length, 0)
+      const i = await one<{ i: unknown }>(
+        `select public.insights(public.today_pk() - 30, public.today_pk(), $1) i`,
+        [gymA],
+      )
+      assert.equal(i.i, null)
+      await fails(
+        `insert into public.members (gym_id, full_name, phone) values ($1, 'X', '+923001111111')`,
+        [gymA],
+        /row-level security/,
+      )
+    })
+  })
+  await test('super admin has one own gym: works fully, not counted as a customer', async () => {
+    const before = await as('authenticated', superId, () =>
+      one<{ s: Record<string, number> }>(`select public.admin_platform_stats() s`),
+    )
+    const own = await as('authenticated', superId, async () => {
+      const a = await one<{ id: string }>(`select public.admin_open_own_gym() id`)
+      const b = await one<{ id: string }>(`select public.admin_open_own_gym() id`)
+      assert.equal(a.id, b.id)
+      const g = await rows<{ id: string; setup_done: boolean }>(`select * from public.gyms`)
+      assert.deepEqual([g.length, g[0]?.id, g[0]?.setup_done], [1, a.id, true])
+      const plans = await rows<{ id: string }>(`select id from public.plans order by sort`)
+      assert.equal(plans.length, 4)
+      await db.query(
+        `select public.rpc_add_member(gen_random_uuid(),
+           '{"full_name":"Founder Test","phone":"+923005556677"}'::jsonb, $1, public.today_pk())`,
+        [plans[0]!.id],
+      )
+      assert.equal((await rows(`select * from public.members`)).length, 1)
+      const list = await rows<{ id: string }>(`select id from public.admin_list_gyms()`)
+      assert.ok(list.length === 3 && !list.some((x) => x.id === a.id))
+      return a.id
+    })
+    const after = await as('authenticated', superId, () =>
+      one<{ s: Record<string, number> }>(`select public.admin_platform_stats() s`),
+    )
+    assert.deepEqual(after.s, before.s)
+    await as('authenticated', ownerA, async () => {
+      assert.equal((await rows(`select 1 from public.members where gym_id = $1`, [own])).length, 0)
     })
   })
 
@@ -575,7 +669,8 @@ async function main() {
     await as('authenticated', ownerA, async () => {
       await fails(`select * from public.admin_list_gyms()`, [], /super_admin_only/)
       await fails(`select public.admin_platform_stats()`, [], /super_admin_only/)
-      await fails(`select public.admin_export_gym($1)`, [gymB], /super_admin_only/)
+      await fails(`select public.admin_open_own_gym()`, [], /super_admin_only/)
+      await fails(`select public.admin_set_gym_logo($1, null)`, [gymB], /super_admin_only/)
     })
     await as('anon', null, () =>
       fails(`select * from public.admin_list_gyms()`, [], /permission denied/),
@@ -608,25 +703,34 @@ async function main() {
     )
     assert.equal(p.full_name, 'Bilal')
   })
-  await test('platform stats + gym export', async () => {
+  await test('platform stats; the full export of a gym is gone', async () => {
     const s = await as('authenticated', superId, () =>
       one<{ s: Record<string, number> }>(`select public.admin_platform_stats() s`),
     )
     assert.ok(s.s.gyms_total >= 3 && s.s.mrr > 0, JSON.stringify(s.s))
-    const e = await as('authenticated', superId, () =>
-      one<{ e: { gym: { id: string }; members: unknown[]; plans: unknown[] } }>(
-        `select public.admin_export_gym($1) e`,
-        [gymA],
-      ),
-    )
-    assert.equal(e.e.gym.id, gymA)
-    assert.ok(e.e.members.length >= 1 && e.e.plans.length === 4)
+    await as('authenticated', superId, async () => {
+      await fails(`select public.admin_export_gym($1)`, [gymA], /does not exist/)
+      await fails(`select public.admin_support_view($1)`, [gymA], /does not exist/)
+    })
   })
   await test('super admin uploads a logo for any gym; owners still cannot', async () => {
     await as('authenticated', superId, () =>
       db.query(`insert into storage.objects (bucket_id, name) values ('logos', $1)`, [
         `${gymC}/logo.webp`,
       ]),
+    )
+    const url = `https://abc.supabase.co/storage/v1/object/public/logos/${gymC}/logo.webp`
+    await as('authenticated', superId, async () => {
+      await db.query(`select public.admin_set_gym_logo($1, $2)`, [gymC, url])
+      await fails(
+        `select public.admin_set_gym_logo($1, 'https://evil.test/x.webp')`,
+        [gymC],
+        /gyms_logo_own_gym/,
+      )
+    })
+    assert.equal(
+      (await one<{ u: string }>(`select logo_url u from public.gyms where id = $1`, [gymC])).u,
+      url,
     )
     await as('authenticated', ownerA, () =>
       fails(
@@ -885,19 +989,6 @@ async function main() {
       [imp.id],
     )
     assert.equal(Number(impInv.n), 0)
-  })
-  await test('support view is logged; owners cannot call it', async () => {
-    await as('authenticated', superId, () =>
-      db.query(`select public.admin_support_view($1)`, [gymA]),
-    )
-    const n = await one<{ n: string }>(
-      `select count(*) n from public.admin_actions where gym_id = $1 and action = 'support_view'`,
-      [gymA],
-    )
-    assert.equal(Number(n.n), 1)
-    await as('authenticated', ownerA, () =>
-      fails(`select public.admin_support_view($1)`, [gymA], /super_admin_only/),
-    )
   })
 
   console.log('Messages, Home trend, member card (Phase 7)')
@@ -1405,9 +1496,9 @@ async function main() {
     assert.deepEqual(
       list.map((r) => r.f),
       [
-        ...['admin_export_gym', 'admin_gym_payments', 'admin_list_gyms', 'admin_log_action'],
-        ...['admin_platform_stats', 'admin_record_subscription', 'admin_set_gym_status'],
-        ...['admin_support_view', 'admin_update_gym', 'can_read_gym', 'can_write_gym'],
+        ...['admin_gym_payments', 'admin_list_gyms', 'admin_log_action', 'admin_open_own_gym'],
+        ...['admin_platform_stats', 'admin_record_subscription', 'admin_set_gym_logo'],
+        ...['admin_set_gym_status', 'admin_update_gym', 'can_read_gym', 'can_write_gym'],
         ...['gym_can_write', 'is_super_admin', 'my_gym_id', 'rpc_add_member'],
         ...['rpc_add_membership', 'rpc_cancel_addon', 'rpc_change_plan', 'rpc_checkin'],
         ...['rpc_collect_payment', 'rpc_freeze', 'rpc_generate_messages', 'rpc_import_members'],
@@ -1457,7 +1548,7 @@ async function main() {
       await fails(`update public.memberships set end_date = '2099-01-01'`, [], denied)
       await fails(`insert into public.platform_payments (gym_id) values ($1)`, [gymA], denied)
       await fails(`select public.admin_list_gyms()`, [], /super_admin_only/)
-      await fails(`select public.admin_export_gym($1)`, [gymB], /super_admin_only/)
+      await fails(`select public.admin_open_own_gym()`, [], /super_admin_only/)
       await fails(`select public.get_member_card($1)`, [tokenA], denied)
     })
   })

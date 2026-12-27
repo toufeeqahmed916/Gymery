@@ -7,8 +7,9 @@ export { readBlocks } from '@/lib/blocks'
 
 export const trainerKeys = {
   all: (gymId: string) => [...gymKeys.trainers(gymId), 'all'] as const,
+  allStats: (gymId: string) => [...gymKeys.all(gymId), 'payments', 'trainer-stats'] as const,
   stats: (gymId: string, from: string, to: string) =>
-    [...gymKeys.all(gymId), 'payments', 'trainer-stats', from, to] as const,
+    [...trainerKeys.allStats(gymId), from, to] as const,
   packages: (gymId: string) => [...gymKeys.all(gymId), 'pt-packages'] as const,
   memberPt: (gymId: string, memberId: string) =>
     [...gymKeys.member(gymId, memberId), 'pt'] as const,
@@ -177,7 +178,7 @@ export function useMarkSession(gymId: string, memberId: string) {
     onSuccess: () =>
       Promise.all([
         qc.invalidateQueries({ queryKey: trainerKeys.memberPt(gymId, memberId) }),
-        qc.invalidateQueries({ queryKey: gymKeys.trainers(gymId) }),
+        qc.invalidateQueries({ queryKey: trainerKeys.allStats(gymId) }),
       ]),
   })
 }
@@ -189,7 +190,11 @@ export function useUndoSession(gymId: string, memberId: string) {
       const { error } = await supabase.from('pt_sessions').delete().eq('id', sessionId)
       if (error) throw error
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: trainerKeys.memberPt(gymId, memberId) }),
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: trainerKeys.memberPt(gymId, memberId) }),
+        qc.invalidateQueries({ queryKey: trainerKeys.allStats(gymId) }),
+      ]),
   })
 }
 

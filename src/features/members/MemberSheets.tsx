@@ -295,13 +295,19 @@ export function FreezeSheet({
           label={t('members.freeze.from')}
           type="date"
           value={from}
-          onChange={(e) => setFrom(e.target.value)}
+          onChange={(e) => {
+            setFrom(e.target.value)
+            setError(null)
+          }}
         />
         <Field
           label={t('members.freeze.to')}
           type="date"
           value={to}
-          onChange={(e) => setTo(e.target.value)}
+          onChange={(e) => {
+            setTo(e.target.value)
+            setError(null)
+          }}
         />
       </div>
       <Field

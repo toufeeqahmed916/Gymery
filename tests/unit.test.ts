@@ -12,6 +12,7 @@ import {
   parseRupees,
   readSheet,
 } from '@/features/setup/import'
+import { adminGymStatus, todoKind } from '@/features/admin/status'
 import { readBlocks } from '@/lib/blocks'
 import {
   daysLeft,
@@ -25,6 +26,7 @@ import {
   todayPK,
   toStoragePhonePK,
 } from '@/lib/format'
+import { stripTags } from '@/lib/format'
 import { renderTemplate, waLink } from '@/lib/whatsapp'
 
 test('money: lakh and international grouping, whole rupees', () => {
@@ -163,4 +165,31 @@ test('texts that are sent or copied never get invisible marks', () => {
     'src/components/layout/SubscriptionBanner.tsx',
   ])
     assert.match(read(f), /subscription\.waMessage[\s\S]{0,120}escapeValue: false/)
+})
+
+test('code tags never stay in names, normal text does', () => {
+  assert.equal(stripTags('Test <b>Expired</b> Khan'), 'Test Expired Khan')
+  assert.equal(stripTags('<img src=x onerror=alert(1)>Ali'), 'Ali')
+  assert.equal(stripTags('age < 30, weight > 80 <3'), 'age < 30, weight > 80 <3')
+})
+
+test('admin to-do: each gym is in one group at most', () => {
+  const day = (n: number) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10)
+  const kind = (over: object) => {
+    const g = {
+      is_demo: false,
+      status: 'active' as const,
+      subscription_end: day(60),
+      setup_done: true,
+      owner_must_change_password: false,
+      ...over,
+    }
+    return todoKind(g, adminGymStatus(g))
+  }
+  assert.equal(kind({}), null)
+  assert.equal(kind({ subscription_end: day(4) }), 'renewal')
+  assert.equal(kind({ subscription_end: day(-5), setup_done: false }), 'ended')
+  assert.equal(kind({ setup_done: false }), 'notStarted')
+  assert.equal(kind({ status: 'suspended', setup_done: false }), null)
+  assert.equal(kind({ is_demo: true, subscription_end: day(-5) }), null)
 })

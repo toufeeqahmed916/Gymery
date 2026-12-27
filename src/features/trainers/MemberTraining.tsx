@@ -640,6 +640,15 @@ function DietSheet({
 
 const FIELDS = ['weight_kg', 'body_fat', 'chest', 'waist', 'arms'] as const
 
+/** Lowest and highest value a person can have (kg, %, inches): catches typing mistakes. */
+const LIMITS: Record<(typeof FIELDS)[number], [number, number]> = {
+  weight_kg: [20, 350],
+  body_fat: [1, 75],
+  chest: [15, 90],
+  waist: [15, 90],
+  arms: [4, 40],
+}
+
 function MeasurementsCard({ member, className }: { member: Member; className?: string }) {
   const { t } = useTranslation()
   const { gym, readOnly } = useOwnerGym()
@@ -834,10 +843,19 @@ function MeasurementSheet({ member, onClose }: { member: Member; onClose: () => 
       FIELDS.map((f) => [f, values[f].trim() ? Number(values[f]) : null]),
     ) as Record<(typeof FIELDS)[number], number | null>
     if (!photo && FIELDS.every((f) => parsed[f] === null)) return setError(t('measure.needOne'))
-    if (
-      FIELDS.some((f) => parsed[f] !== null && !(Number(parsed[f]) > 0 && Number(parsed[f]) < 1000))
-    )
-      return setError(t('form.numberInvalid'))
+    const wrong = FIELDS.find((f) => {
+      const n = parsed[f]
+      return n !== null && !(n >= LIMITS[f][0] && n <= LIMITS[f][1])
+    })
+    if (wrong)
+      return setError(
+        t('measure.outOfRange', {
+          field: t(`measure.fields.${wrong}`),
+          min: LIMITS[wrong][0],
+          max: LIMITS[wrong][1],
+        }),
+      )
+    if (date > todayPK()) return setError(t('payments.errors.futureDate'))
     setError(null)
     const v: MeasurementValues = { measured_on: date, ...parsed, note: note.trim() || null }
     add.mutate(

@@ -10,10 +10,9 @@
     "addExpense": "Add expense",
     "soon": "Soon",
     "readOnlyHint": "This gym is read-only right now, so nothing can be added or changed.",
-    "supportBanner": "Support mode · viewing {{gym}} · read-only",
-    "exitSupport": "Exit",
     "trainers": "Trainers",
-    "qrCards": "Member QR cards"
+    "qrCards": "Member QR cards",
+    "adminPanel": "Gymery admin"
   },
   "common": {
     "rs": "Rs",
@@ -742,17 +741,52 @@
       "reactivatedToast": "Gym reactivated",
       "resetPassword": "Reset owner password",
       "resetConfirm": "Create a new temporary password for {{email}}? The current password stops working.",
-      "exportData": "Export data (JSON)",
-      "exported": "Export downloaded",
       "mustChange": "Has not changed the temporary password yet",
       "setupPending": "Setup not finished",
       "createdOn": "Created {{date}}",
       "receiptPrefix": "Receipt prefix",
       "notFound": "Gym not found",
       "createdLabel": "Created",
-      "lastActiveLabel": "Last active",
-      "support": "Open as owner (support)",
-      "supportHint": "See the gym exactly as the owner does. Read-only, and the visit is logged."
+      "lastActiveLabel": "Last active"
+    },
+    "openApp": "Open app",
+    "openAppHint": "Your own gym",
+    "addGym": "Add gym",
+    "tabs": {
+      "label": "Admin sections",
+      "todo": "To do",
+      "gyms": "Gyms",
+      "settings": "Settings"
+    },
+    "mrrLine": "{{amount}} expected every month",
+    "tiles": {
+      "renewals": "Renewals due",
+      "gyms": "Gyms",
+      "look": "Need a look"
+    },
+    "todo": {
+      "label": "Filter to-do list",
+      "renewal": "Renewals",
+      "ended": "Ended",
+      "notStarted": "Not started",
+      "empty": "Nothing here",
+      "emptyBody": {
+        "renewal": "No gym needs to renew in the next 7 days.",
+        "ended": "No subscription has ended.",
+        "notStarted": "Every owner has signed in and finished setup."
+      },
+      "daysLeft_one": "{{count}} day left",
+      "daysLeft_other": "{{count}} days left",
+      "remind": "Remind {{gym}} on WhatsApp",
+      "wa": {
+        "renewal": "Assalam o Alaikum {{name}}, your Gymery subscription for {{gym}} ends on {{date}}. Please renew it to keep adding members and fees. Thank you!",
+        "ended": "Assalam o Alaikum {{name}}, your Gymery subscription for {{gym}} ended on {{date}}. Your data is safe, but you cannot add or edit until you renew. Would you like to renew today?",
+        "notStarted": "Assalam o Alaikum {{name}}, your Gymery account for {{gym}} is ready. Sign in here: {{url}}\nIf you need any help with the setup, just reply to this message."
+      }
+    },
+    "settings": {
+      "account": "Account",
+      "appearance": "Language and theme"
     }
   },
   "form": {
@@ -1161,6 +1195,7 @@
       "suspended": "This gym is paused by Gymery."
     },
     "export": {
+      "title": "Your data",
       "button": "Export data (Excel)",
       "hint": "Members, payments, dues and the last 90 days of check-ins in one Excel file.",
       "cols": {
@@ -1282,6 +1317,7 @@
     "delete": "Delete measurement",
     "deleteTitle": "Delete this measurement?",
     "deleteBody": "The numbers and the photo are removed. This cannot be undone.",
+    "outOfRange": "{{field}} should be between {{min}} and {{max}}",
     "needOne": "Enter a measurement or add a photo",
     "kg": "{{value}} kg",
     "weightChart": "Weight over time",
@@ -1382,7 +1418,7 @@
     "stats": {
       "members": "Members",
       "sessions": "Sessions",
-      "ptRevenue": "PT sold",
+      "ptRevenue": "PT collected",
       "commissionDue": "Commission"
     },
     "pctInvalid": "Enter 0 to 100",

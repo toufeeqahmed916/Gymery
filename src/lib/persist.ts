@@ -7,7 +7,7 @@ import { queryClient } from './query-client'
  * Last-seen data on this device (§12): the app opens instantly, and offline, with
  * what it showed last time, then refreshes in the background.
  *
- * - Only the signed-in owner's own gym is saved, never admin, support-mode or member-card data.
+ * - Only the signed-in owner's own gym is saved, never admin or member-card data.
  * - Wiped on sign-out, and dropped when it belongs to a different account.
  */
 
@@ -68,7 +68,7 @@ async function save() {
   window.clearTimeout(timer)
   timer = undefined
   const auth = queryClient.getQueryData<CachedAuth>(['auth', 'state'])
-  // The founder's device never keeps other gyms' data.
+  // Nothing is kept on the founder's device: it also holds the customer list.
   if (!auth || auth.profile.is_super_admin) return
   const state = dehydrate(queryClient, {
     shouldDehydrateMutation: () => false,

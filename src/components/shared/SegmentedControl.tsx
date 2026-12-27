@@ -1,6 +1,12 @@
+import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/cn'
 
-export type SegmentOption<T extends string> = { value: T; label: string }
+export type SegmentOption<T extends string> = {
+  value: T
+  label: string
+  icon?: LucideIcon
+  count?: number
+}
 
 /** Pill track with a sliding pill: white (light) / plum (dark). */
 export function SegmentedControl<T extends string>({
@@ -37,6 +43,7 @@ export function SegmentedControl<T extends string>({
       )}
       {options.map((o) => {
         const active = o.value === value
+        const Icon = o.icon
         return (
           <button
             key={o.value}
@@ -44,11 +51,13 @@ export function SegmentedControl<T extends string>({
             aria-pressed={active}
             onClick={() => onChange(o.value)}
             className={cn(
-              'relative min-h-10 min-w-0 rounded-full px-3 text-body font-semibold transition-colors duration-200',
+              'relative inline-flex min-h-10 min-w-0 items-center justify-center gap-1.5 rounded-full px-3 text-body font-semibold transition-colors duration-200',
               active ? 'text-ink dark:text-white' : 'text-ink-3 hover:text-ink-2',
             )}
           >
+            {Icon && <Icon size={17} aria-hidden="true" className="shrink-0" />}
             {o.label}
+            {!!o.count && <span className="text-caption num opacity-70">{o.count}</span>}
           </button>
         )
       })}
@@ -64,7 +73,7 @@ export function FilterChips<T extends string>({
   label,
   className,
 }: {
-  options: (SegmentOption<T> & { count?: number })[]
+  options: Omit<SegmentOption<T>, 'icon'>[]
   value: T
   onChange: (value: T) => void
   label: string

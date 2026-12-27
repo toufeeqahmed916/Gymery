@@ -1,4 +1,4 @@
-import { toStoragePhonePK } from '@/lib/format'
+import { toStoragePhonePK, stripTags } from '@/lib/format'
 import type { Gender } from '@/types/database'
 
 /** Columns Gymery can import from a register (§7.2.1). Only the name is required. */
@@ -188,7 +188,9 @@ export function buildPreview(
   const seen = new Set<string>()
   return sheet.rows.map((row, i) => {
     const issues: ImportIssue[] = []
-    const full_name = text(cell(row, mapping.full_name)).replace(/\s+/g, ' ')
+    const full_name = stripTags(text(cell(row, mapping.full_name)))
+      .replace(/\s+/g, ' ')
+      .trim()
     if (full_name.length < 2) issues.push('noName')
 
     const phoneRaw = text(cell(row, mapping.phone))

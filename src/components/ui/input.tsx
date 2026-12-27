@@ -2,6 +2,7 @@ import { Eye, EyeOff } from 'lucide-react'
 import { useId, useState, type ComponentProps, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/cn'
+import { stripTags } from '@/lib/format'
 
 type FieldShellProps = {
   label: string
@@ -33,6 +34,13 @@ function Message({ id, hint, error }: { id: string; hint?: string; error?: strin
   return null
 }
 
+/** Names and notes never keep code tags; passwords are left exactly as typed. */
+function cleanTags(el: HTMLInputElement | HTMLTextAreaElement) {
+  if (el.type === 'password' || el.type === 'file') return
+  const clean = stripTags(el.value)
+  if (clean !== el.value) el.value = clean
+}
+
 /** Labelled input on the soft `surface-2` well (ref 1 "Date / Payment / Note" fields). */
 export function Field({
   label,
@@ -41,8 +49,10 @@ export function Field({
   error,
   className,
   id,
+  keepTags = false,
+  onChange,
   ...props
-}: FieldShellProps & ComponentProps<'input'>) {
+}: FieldShellProps & ComponentProps<'input'> & { keepTags?: boolean }) {
   const autoId = useId()
   const inputId = id ?? autoId
   const msgId = `${inputId}-msg`
@@ -58,6 +68,10 @@ export function Field({
           aria-describedby={error || hint ? msgId : undefined}
           className="h-full min-w-0 flex-1 bg-transparent text-body text-ink outline-none placeholder:text-ink-3"
           {...props}
+          onChange={(e) => {
+            if (!keepTags) cleanTags(e.target)
+            return onChange?.(e)
+          }}
         />
         {trailing && <span className="flex text-ink-3 [&_svg]:size-5">{trailing}</span>}
       </div>
@@ -73,6 +87,7 @@ export function PasswordField(props: FieldShellProps & ComponentProps<'input'>) 
   return (
     <Field
       {...props}
+      keepTags // a visible password is type="text"
       type={visible ? 'text' : 'password'}
       trailing={
         <button
@@ -130,6 +145,7 @@ export function TextAreaField({
   error,
   className,
   id,
+  onChange,
   ...props
 }: Omit<FieldShellProps, 'trailing'> & ComponentProps<'textarea'>) {
   const autoId = useId()
@@ -150,6 +166,10 @@ export function TextAreaField({
           error && 'ring-danger',
         )}
         {...props}
+        onChange={(e) => {
+          cleanTags(e.target)
+          return onChange?.(e)
+        }}
       />
       <Message id={msgId} hint={hint} error={error} />
     </div>

@@ -445,6 +445,8 @@ export default function UiKitPage() {
             daysLeft={23}
             totalDays={90}
             status="active"
+            onRenew={() => undefined}
+            onFreeze={() => undefined}
           />
           <ProgressRow
             icon={Dumbbell}

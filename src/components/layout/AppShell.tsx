@@ -1,15 +1,14 @@
 import {
   ChartPie,
-  Eye,
   House,
   Menu,
   ReceiptText,
   ScanLine,
+  ShieldCheck,
   UserPlus,
   UserRoundSearch,
   Users,
   Wallet,
-  X,
   type LucideIcon,
 } from 'lucide-react'
 import { lazy, Suspense, useEffect, useState } from 'react'
@@ -18,7 +17,6 @@ import { Outlet, useLocation, useNavigate } from 'react-router'
 import { Avatar } from '@/components/shared/Avatar'
 import { Sheet } from '@/components/ui/dialog'
 import { useOwnerGym } from '@/features/app/owner'
-import { stopSupport } from '@/features/auth/session'
 import { cn } from '@/lib/cn'
 import { OfflineBanner } from '@/offline/OfflineBanner'
 import { useQueueSync } from '@/offline/queue'
@@ -49,11 +47,10 @@ export default function AppShell() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const { pathname } = useLocation()
-  const { gym, support, readOnly } = useOwnerGym()
+  const { gym, isAdmin, readOnly } = useOwnerGym()
   const [addOpen, setAddOpen] = useState(false)
   const value = activeNav(pathname)
-  // Offline items only replay for the signed-in owner (never in support mode).
-  useQueueSync(gym.id, !support)
+  useQueueSync(gym.id, true)
 
   // After the first screen has settled, save the everyday lists for offline use.
   const [warm, setWarm] = useState(false)
@@ -87,42 +84,34 @@ export default function AppShell() {
         onChange={go}
         className="sticky top-0 hidden h-dvh shrink-0 lg:flex"
         footer={
-          <div className="flex items-center gap-2.5 rounded-tile bg-surface-2 p-3">
-            <Avatar name={gym.name} src={gym.logo_url} size={36} className="rounded-xl" />
-            <p dir="auto" className="min-w-0 flex-1 truncate text-body font-semibold text-ink">
-              {gym.name}
-            </p>
+          <div className="flex flex-col gap-3">
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={() => navigate('/admin')}
+                className="flex min-h-11 items-center gap-3 rounded-control px-3 text-body font-semibold text-ink-2 transition-colors hover:bg-surface-2"
+              >
+                <ShieldCheck size={20} strokeWidth={1.9} aria-hidden="true" />
+                {t('app.adminPanel')}
+              </button>
+            )}
+            <div className="flex items-center gap-2.5 rounded-tile bg-surface-2 p-3">
+              <Avatar name={gym.name} src={gym.logo_url} size={36} className="rounded-xl" />
+              <p dir="auto" className="min-w-0 flex-1 truncate text-body font-semibold text-ink">
+                {gym.name}
+              </p>
+            </div>
           </div>
         }
       />
 
       <div className="min-w-0 flex-1">
-        {support && (
-          <output className="sticky top-0 z-30 flex items-center gap-2 bg-brand-900 px-4 py-2 text-caption text-white">
-            <Eye size={16} aria-hidden="true" className="shrink-0" />
-            <span className="min-w-0 flex-1 truncate">
-              {t('app.supportBanner', { gym: gym.name })}
-            </span>
-            <button
-              type="button"
-              onClick={() => {
-                stopSupport()
-                navigate(`/admin/gyms/${gym.id}`)
-              }}
-              className="inline-flex min-h-9 items-center gap-1 rounded-full bg-white/15 px-3 font-semibold hover:bg-white/25"
-            >
-              <X size={14} aria-hidden="true" />
-              {t('app.exitSupport')}
-            </button>
-          </output>
-        )}
-
         <main className="mx-auto flex max-w-[1200px] flex-col gap-5 px-5 pt-5 pb-32 lg:px-8 lg:pb-12">
-          {!support && <SubscriptionBanner gym={gym} />}
-          {!support && <OfflineBanner gymId={gym.id} />}
+          <SubscriptionBanner gym={gym} />
+          <OfflineBanner gymId={gym.id} />
           <Outlet />
         </main>
-        {warm && !support && (
+        {warm && (
           <Suspense fallback={null}>
             <OfflineWarmup gymId={gym.id} canWrite={!readOnly} />
           </Suspense>

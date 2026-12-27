@@ -617,12 +617,12 @@ export type Database = {
         }
         Returns: Json
       }
-      admin_support_view: { Args: { p_gym_id: string }; Returns: undefined }
+      admin_open_own_gym: { Args: never; Returns: string }
+      admin_set_gym_logo: { Args: { p_gym_id: string; p_logo_url: string }; Returns: undefined }
       rpc_password_changed: { Args: never; Returns: undefined }
       admin_list_gyms: { Args: never; Returns: AdminGymRow[] }
       admin_platform_stats: { Args: never; Returns: Json }
       admin_gym_payments: { Args: { p_gym_id: string }; Returns: PlatformPaymentRow[] }
-      admin_export_gym: { Args: { p_gym_id: string }; Returns: Json }
       admin_set_gym_status: {
         Args: { p_gym_id: string; p_status: GymStatus; p_note?: string }
         Returns: GymRow

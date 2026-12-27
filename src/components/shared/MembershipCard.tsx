@@ -63,15 +63,21 @@ export function MembershipCard({
           <StatusBadge status={status} className="mt-1" />
         </div>
       </div>
-      <div className="mt-4 grid grid-cols-[1fr_auto] gap-2.5">
-        <Button variant="primary" size="md" onClick={onRenew}>
-          {t('membership.renew')}
-        </Button>
-        <Button variant="secondary" size="md" onClick={onFreeze}>
-          <Snowflake size={16} aria-hidden="true" />
-          {t('membership.freeze')}
-        </Button>
-      </div>
+      {(onRenew || onFreeze) && (
+        <div className="mt-4 flex gap-2.5">
+          {onRenew && (
+            <Button variant="primary" size="md" className="flex-1" onClick={onRenew}>
+              {t('membership.renew')}
+            </Button>
+          )}
+          {onFreeze && (
+            <Button variant="secondary" size="md" onClick={onFreeze}>
+              <Snowflake size={16} aria-hidden="true" />
+              {t('membership.freeze')}
+            </Button>
+          )}
+        </div>
+      )}
     </div>
   )
 }

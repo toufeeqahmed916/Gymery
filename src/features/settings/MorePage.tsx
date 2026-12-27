@@ -5,6 +5,7 @@ import {
   QrCode,
   ReceiptText,
   Settings,
+  ShieldCheck,
   Tags,
   UserRoundCog,
   UserRoundSearch,
@@ -24,7 +25,7 @@ import { signOut } from '@/features/auth/session'
 export default function MorePage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const { support } = useOwnerGym()
+  const { isAdmin } = useOwnerGym()
 
   const items: { key: string; label: string; icon: LucideIcon; to?: string }[] = [
     { key: 'payments', label: t('payments.title'), icon: Wallet, to: '/app/payments' },
@@ -35,6 +36,9 @@ export default function MorePage() {
     { key: 'trainers', label: t('app.trainers'), icon: UserRoundCog, to: '/app/trainers' },
     { key: 'qr', label: t('app.qrCards'), icon: QrCode, to: '/app/qr-cards' },
     { key: 'settings', label: t('nav.settings'), icon: Settings, to: '/app/settings' },
+    ...(isAdmin
+      ? [{ key: 'admin', label: t('app.adminPanel'), icon: ShieldCheck, to: '/admin' }]
+      : []),
   ]
 
   return (
@@ -73,16 +77,14 @@ export default function MorePage() {
         </div>
       </Card>
 
-      {!support && (
-        <button
-          type="button"
-          onClick={() => void signOut().then(() => navigate('/login', { replace: true }))}
-          className="btn-3d btn-3d-secondary inline-flex h-[52px] items-center justify-center gap-2 rounded-control text-title font-semibold text-danger"
-        >
-          <LogOut size={18} aria-hidden="true" className="rtl:rotate-180" />
-          {t('auth.signOut')}
-        </button>
-      )}
+      <button
+        type="button"
+        onClick={() => void signOut().then(() => navigate('/login', { replace: true }))}
+        className="btn-3d btn-3d-secondary inline-flex h-[52px] items-center justify-center gap-2 rounded-control text-title font-semibold text-danger"
+      >
+        <LogOut size={18} aria-hidden="true" className="rtl:rotate-180" />
+        {t('auth.signOut')}
+      </button>
       <p className="text-center text-caption text-ink-3">{t('app.poweredBy')}</p>
     </>
   )

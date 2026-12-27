@@ -113,3 +113,8 @@ export function dotJoin(...parts: (string | number | null | undefined | false)[]
   const mark = typeof document !== 'undefined' && document.documentElement.lang === 'ur'
   return shown.map((p) => (mark ? `\u2068${p}\u2069` : String(p))).join(' · ')
 }
+
+/** Removes pasted code tags ("<b>Ali</b>" → "Ali"). "age < 30" is left alone. */
+export function stripTags(value: string): string {
+  return value.replace(/<\/?[a-z][^<>]*>/gi, '')
+}

@@ -247,7 +247,7 @@ function TrainerSheet({ trainer, onClose }: { trainer: Trainer | null; onClose: 
           onChange={(e) => setName(e.target.value)}
         />
         <Field
-          label={`${t('trainers.form.phone')} (${t('common.optional')})`}
+          label={t('trainers.form.phone')}
           inputMode="tel"
           dir="ltr"
           placeholder="03XXXXXXXXX"

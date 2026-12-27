@@ -93,7 +93,7 @@ HeroCard, StatTile, SegmentedControl, AmountDisplay, TrendChart, CategoryBar, Ri
 - Plans screen (CRUD, tags, active toggle).
 - Members list (search, filter pills, sort), profile, add/edit (PK phone format), memberships, freeze/unfreeze, card-token regenerate, deactivate, welcome message on WhatsApp.
 - App shell: BottomNav (Home · Members · + · Insights · More), "+" action sheet, desktop sidebar.
-- Support mode: super admin opens a gym as its owner from the gym detail page (logged in `admin_actions`, writes hidden).
+- (Removed 2026-12-27: the admin only opens their own gym.) Support mode: super admin opens a gym as its owner from the gym detail page (logged in `admin_actions`, writes hidden).
 
 **Your steps:**
 

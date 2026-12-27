@@ -45,8 +45,10 @@ export default function AddExpensePage() {
     if (!category) e.category = t('expenses.pickCategory')
     if (category === 'other' && !note.trim()) e.note = t('form.required')
     setErrors(e)
-    if (Object.keys(e).length || !category) return
-    setFormError(null)
+    // The amount sits at the top of the page, so its message is repeated next to Save.
+    const futureDate = date > todayPK() ? t('payments.errors.futureDate') : null
+    setFormError(e.amount ?? futureDate)
+    if (Object.keys(e).length || futureDate || !category) return
     add.mutate(
       { id, category, amount, spent_on: date, note: note.trim() || null, receipt },
       {
@@ -69,6 +71,7 @@ export default function AddExpensePage() {
         onAmountChange={(v) => {
           setAmount(v)
           setErrors((x) => ({ ...x, amount: undefined }))
+          setFormError(null)
         }}
         subline={errors.amount ?? (category ? t(`expenses.categories.${category}`) : undefined)}
         onBack={() => void navigate(-1)}
@@ -96,7 +99,10 @@ export default function AddExpensePage() {
             type="date"
             max={todayPK()}
             value={date}
-            onChange={(e) => setDate(e.target.value || todayPK())}
+            onChange={(e) => {
+              setDate(e.target.value || todayPK())
+              setFormError(null)
+            }}
           />
           <ProofPicker file={receipt} onChange={setReceipt} />
         </div>
