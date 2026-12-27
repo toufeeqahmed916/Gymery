@@ -1,19 +1,24 @@
 <div align="center">
 
-<img src="https://capsule-render.vercel.app/api?type=waving&color=0:0E1011,100:D7F52C&height=220&section=header&text=Estatery&fontSize=72&fontColor=ffffff&fontAlignY=36&desc=Your%20properties.%20Your%20brand.%20One%20link.&descSize=20&descAlignY=58&animation=fadeIn" width="100%" alt="Estatery" />
-
-<img src="public/icons/icon-512.png" width="110" alt="Estatery logo" />
+<a href="https://gymery.vercel.app">
+  <img src="docs/readme/banner.svg" width="100%" alt="Gymery: your gym's fees, members and growth on one phone" />
+</a>
 
 <br/><br/>
 
-<a href="https://estateryyy.vercel.app">
-  <img src="https://readme-typing-svg.demolab.com/?font=Bricolage+Grotesque&weight=700&size=26&duration=2800&pause=900&color=8BA300&center=true&vCenter=true&width=640&lines=One+live+link%2C+not+40+WhatsApp+photos;Know+who+opened+your+property;Leads%2C+visits%2C+deals+and+receipts;Your+name.+Your+logo.+Your+app." alt="What Estatery does" />
+<a href="https://gymery.vercel.app">
+  <img src="https://readme-typing-svg.demolab.com/?font=Bricolage+Grotesque&weight=700&size=26&duration=2600&pause=900&color=B077BA&center=true&vCenter=true&width=640&lines=Know+who+owes+you+today;QR+check-in+in+one+second;Receipts+on+WhatsApp%2C+not+on+paper;Catch+members+before+they+quit;Your+gym.+Your+logo.+Your+app." alt="Know who owes you today. QR check-in. Receipts on WhatsApp." />
 </a>
 
 <br/>
 
-[![Live](https://img.shields.io/badge/🚀_OPEN_LIVE_APP-D7F52C?style=for-the-badge&labelColor=0E1011)](https://estateryyy.vercel.app)
-[![Want yours?](https://img.shields.io/badge/WANT_YOURS%3F_DM_ME-25D366?style=for-the-badge&logo=whatsapp&logoColor=white)](https://wa.me/923033869307?text=Hi%2C%20I%20want%20Estatery%20for%20my%20property%20business)
+[![Open the live app](https://img.shields.io/badge/OPEN_LIVE_APP-6E2A7B?style=for-the-badge&logo=vercel&logoColor=white&labelColor=35063E)](https://gymery.vercel.app)
+[![Need yours? DM me](https://img.shields.io/badge/NEED_YOURS%3F_DM_ME-25D366?style=for-the-badge&logo=whatsapp&logoColor=white)](https://wa.me/923243633449?text=Assalam%20o%20Alaikum%2C%20I%20want%20Gymery%20for%20my%20gym%3A%20)
+
+![English and Urdu](https://img.shields.io/badge/English_%C2%B7_%D8%A7%D8%B1%D8%AF%D9%88-B077BA?style=flat-square)
+![Works offline](https://img.shields.io/badge/works-offline-6E2A7B?style=flat-square)
+![Installable app](https://img.shields.io/badge/installable-PWA-440C51?style=flat-square)
+![Made for Pakistan](https://img.shields.io/badge/made_for-Pakistan-35063E?style=flat-square)
 
 </div>
 
@@ -21,34 +26,41 @@
 
 ## 💡 The problem
 
-A client asks for one house. The agent sends 40 photos, 3 videos and a voice note. The client gets lost, goes quiet, and the agent never knows if they even looked.
+The fee register is on paper. Ali says he paid, the page says he didn't. Three members stopped coming last month and nobody noticed.
 
-**Estatery turns all of that into one live link, and tells the agent when it's opened.**
+**Gymery puts the whole gym on the owner's phone: who paid, who is late, who came today, and who is about to quit.**
+
+<img src="docs/readme/screens-1.webp" width="100%" alt="Home with this month's collection, a member checked in, and the member's own card with a QR code" />
 
 ## ✨ Features
 
 | | |
 |---|---|
-| 🔗 **One live link** | Photos, price, map and details on one page that is always up to date |
-| 👀 **Who opened it** | "Sara opened your link (3rd time today)" |
-| 🔥 **Leads** | Hot, warm and cold leads, follow-up reminders and buyer matching |
-| 📅 **Visits** | Calendar, WhatsApp confirmations and reminders |
-| 🤝 **Deals** | Payment plans, commission and co-broker share |
-| 🧾 **Branded receipts** | PDF receipts with a QR code to check they are real |
-| 📊 **Business reports** | Expenses, profit and most viewed listings |
-| 🎨 **White-label** | Every agent gets their own name, logo and link |
-| 📴 **Works offline** | Add leads and listings without internet, uploaded later |
-| 🇵🇰 **Made for Pakistan** | PKR, lakh/crore, marla/kanal, English and Urdu |
+| 💰 **Fees** | Cash, JazzCash, Easypaisa, bank or Raast. Part payments and numbered receipts |
+| 📅 **Fair fee dates** | Pays late? The date stays the same. "I'll pay on the 1st"? Save it and let them train |
+| 📷 **QR check-in** | Scan the member's QR, or type the last 4 digits of their phone |
+| 💬 **WhatsApp reminders** | The message is ready every morning in English or Urdu. You tap send |
+| 🪪 **Member card** | Every member gets a private link with their QR, plan and receipts. Nothing to install |
+| 🚪 **Leads and trials** | Walk-ins and calls, followed up until they join |
+| 🏋️ **Personal training** | Packages, sessions, trainer commission, workout and diet plans |
+| 📊 **Monthly hisaab** | Income, expenses and profit, with Excel export |
+| 🎨 **Your brand** | Your gym's name and logo on the app, receipts and cards |
+| 📴 **No internet? Fine** | Check-ins and fees are saved on the phone and sent later |
+
+<img src="docs/readme/screens-2.webp" width="100%" alt="Members list, Insights with charts, and the home screen in Urdu" />
 
 ## ⚡ How it works
 
 ```mermaid
 flowchart LR
-    A[📸 Add property] --> B[🔗 Share one link]
-    B --> C[👀 See who opened it]
-    C --> D[📅 Book a visit]
-    D --> E[🤝 Close the deal]
-    E --> F[🧾 Send the receipt]
+    A[➕ Add member] --> B[💬 Card link on WhatsApp]
+    B --> C[📷 Scan QR at the desk]
+    C --> D[🔔 Reminder before the fee date]
+    D --> E[💰 Collect the fee]
+    E --> F[🧾 Receipt on WhatsApp]
+    F --> C
+    classDef plum fill:#35063E,stroke:#B077BA,color:#ffffff
+    class A,B,C,D,E,F plum
 ```
 
 ## 🛠️ Built with
@@ -59,9 +71,9 @@ flowchart LR
 
 </div>
 
-- 🔒 **Private by design:** row-level security keeps every agent's data separate
-- 📱 **Installable:** works on Android, iPhone, tablet and laptop
-- ✅ **Tested:** unit, database and phone-screen tests
+- 🔒 **Private by design:** the database itself keeps every gym's data separate
+- 🚫 **No public sign-up:** every gym is set up personally
+- ✅ **Tested:** automated unit, database and security tests
 
 <details>
 <summary><b>👨‍💻 Run it locally</b></summary>
@@ -70,13 +82,13 @@ flowchart LR
 
 ```bash
 npm install
-cp .env.example .env   # fill in your own values
-npm run dev            # http://localhost:5173
+cp .env.example .env.local   # fill in your own values
+npm run dev                  # http://localhost:5173
 ```
 
-Checks: `npm run lint` · `npm run typecheck` · `npm test` · `npm run test:db` · `npm run build`
+Checks: `npm run lint` · `npm run typecheck` · `npm test` · `npm run build`
 
-Docs: [Spec](docs/SPEC.md) · [Roadmap](docs/ROADMAP.md) · [Decisions](docs/DECISIONS.md) · [Setup](docs/SETUP.md)
+Docs: [Spec](CLAUDE.md) · [Supabase setup](docs/SUPABASE.md) · [Roadmap](docs/ROADMAP.md) · [Test checklist](docs/TEST-CHECKLIST.md)
 
 </details>
 
@@ -86,17 +98,21 @@ Docs: [Spec](docs/SPEC.md) · [Roadmap](docs/ROADMAP.md) · [Decisions](docs/DEC
 
 ## 🌐 See it live
 
-### [👉 estateryyy.vercel.app 👈](https://estateryyy.vercel.app)
+### [👉 gymery.vercel.app 👈](https://gymery.vercel.app)
 
-## 💬 Want one for your business?
+## 💬 Need yours?
 
-**Your name. Your logo. Your own property app.**
+**Your gym. Your logo. Your own app.**
 
-[![WhatsApp](https://img.shields.io/badge/DM_ON_WHATSAPP-25D366?style=for-the-badge&logo=whatsapp&logoColor=white)](https://wa.me/923033869307?text=Hi%2C%20I%20want%20Estatery%20for%20my%20property%20business)
-[![GitHub](https://img.shields.io/badge/FOLLOW_ON_GITHUB-0E1011?style=for-the-badge&logo=github&logoColor=white)](https://github.com/toufeeqahmed916)
+Send me a message and I'll set it up for you.
 
-<sub>© 2026 Estatery. All rights reserved.</sub>
+[![DM on WhatsApp](https://img.shields.io/badge/DM_ON_WHATSAPP-25D366?style=for-the-badge&logo=whatsapp&logoColor=white)](https://wa.me/923243633449?text=Assalam%20o%20Alaikum%2C%20I%20want%20Gymery%20for%20my%20gym%3A%20)
+[![Follow on GitHub](https://img.shields.io/badge/FOLLOW_ON_GITHUB-35063E?style=for-the-badge&logo=github&logoColor=white)](https://github.com/toufeeqahmed916)
 
-<img src="https://capsule-render.vercel.app/api?type=waving&color=0:D7F52C,100:0E1011&height=120&section=footer" width="100%" alt="" />
+📞 **0324 3633449**
+
+<sub>© 2026 Gymery. All rights reserved. Screens show sample data.</sub>
+
+<img src="docs/readme/footer.svg" width="100%" alt="" />
 
 </div>
