@@ -21,9 +21,7 @@ export function AuthShell({ children, top }: { children: ReactNode; top?: ReactN
           aria-hidden="true"
           className="pointer-events-none absolute -end-24 -bottom-24 size-96 rounded-full bg-[#B077BA]/30 blur-3xl"
         />
-        <span lang="en" className="relative font-brand text-h1 font-bold">
-          Gymery
-        </span>
+        <Logo onDark height={30} className="relative self-start" />
         <div className="relative max-w-md">
           <p className="font-display text-display-lg">{t('app.tagline')}</p>
           <p className="mt-4 text-title font-normal text-white/75">{t('app.pitch')}</p>
@@ -47,7 +45,7 @@ export function AuthShell({ children, top }: { children: ReactNode; top?: ReactN
 
       <div className="flex min-h-dvh flex-col">
         <header className="mx-auto flex w-full max-w-md items-center justify-between gap-3 px-5 pt-4">
-          {top ?? <Logo size={32} className="lg:invisible" />}
+          {top ?? <Logo className="lg:invisible" />}
           <LanguageToggle />
         </header>
         <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-5 pt-8 pb-10 lg:justify-center lg:pt-0">

@@ -286,6 +286,7 @@ Desktop (≥1024px): left sidebar instead of bottom nav, content max-width 1200p
 - No stock photos of real people in the UI.
 
 ### 6.6 White-label
+Gymery's logo is the **G barbell** (`src/components/brand/Logo.tsx`): `LogoMark` without background is the normal version, `BrandMark` (white on plum tile) only where an app icon is shown. Files for sharing are in `public/brand/`.
 Like Estatery's `brandContext`: the logged-in gym's **name and logo** appear in the top bar, receipts, QR posters and WhatsApp messages. Gymery branding appears on sign-in, get-access and a small "Powered by Gymery" in settings/receipt footer.
 
 ### 6.7 RTL and Urdu
@@ -312,7 +313,7 @@ The owner app follows **ref 1 (light) layout in deep plum**. The member card pag
 
 ### 7.1 Public (no login)
 1. **`/login`** — Gymery mark + name, tagline "Run your gym with ease", Email, Password (show/hide), "Forgot?", primary **Sign in**, language toggle top-right. Below the form a card: avatar-chip icon, "New gym owner?" / "See what Gymery can do for your gym", button **Get access** → `/get-access`. No sign-up link.
-2. **`/get-access`** — top bar (logo + language toggle). Swipeable feature cards (each: illustrated mock card + title + one line), dots indicator:
+2. **`/get-access`** — top bar (logo + language toggle). Feature cards that move by themselves every 2 seconds and can be swiped (each: illustrated mock card + title + one line), dots indicator:
    - "Know who owes today" — due/late/paid list mock, "Reminder sent"
    - "QR check-in" — QR + "Checked in 6:42 AM"
    - "Receipts on WhatsApp" — numbered receipt mock "GYM-2026-0042 · Rs 3,000 · Paid by JazzCash"
@@ -324,7 +325,7 @@ The owner app follows **ref 1 (light) layout in deep plum**. The member card pag
 4. **`/change-password`** — forced on first login when `must_change_password = true`.
 
 ### 7.2 Owner app (`/app`)
-Bottom nav (mobile): **Home · Members · (+) · Insights · More**. The "+" opens an action sheet: Add member, Collect fee, Check-in mode, Add lead, Add expense.
+Side panel (desktop): **Home · Members · Payments · Attendance · Expenses · Insights · More**; tapping the gym's name at the bottom opens Settings. Bottom nav (mobile): **Home · Members · (+) · Insights · More**. The "+" opens an action sheet: Add member, Collect fee, Check-in mode, Add lead, Add expense.
 
 1. **First login page**: payment accounts + reminder settings, once, then Home. **Members → Import from Excel** (`/app/members/import`): column mapping, preview, duplicates by phone.
 2. **Home**

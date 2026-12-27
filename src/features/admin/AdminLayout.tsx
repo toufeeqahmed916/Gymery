@@ -31,7 +31,7 @@ export default function AdminLayout() {
       <header className="sticky top-0 z-20 border-b bg-bg/90 backdrop-blur">
         <div className="mx-auto flex max-w-[1200px] items-center gap-3 px-5 py-3">
           <Link to="/admin" className="flex min-h-11 min-w-0 items-center gap-2">
-            <Logo size={30} />
+            <Logo height={20} />
             <span className="rounded-full bg-primary-soft px-2.5 py-1 text-micro text-accent-strong uppercase">
               {t('admin.title')}
             </span>

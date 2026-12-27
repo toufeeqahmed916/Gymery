@@ -18,6 +18,7 @@ import { PageHeader } from '@/components/layout/PageHeader'
 import { LanguageToggle } from '@/components/shared/LanguageToggle'
 import { ThemeToggle } from '@/components/shared/ThemeToggle'
 import { Card } from '@/components/ui/card'
+import { cn } from '@/lib/cn'
 import { useOwnerGym } from '@/features/app/owner'
 import { signOut } from '@/features/auth/session'
 
@@ -27,11 +28,24 @@ export default function MorePage() {
   const navigate = useNavigate()
   const { isAdmin } = useOwnerGym()
 
-  const items: { key: string; label: string; icon: LucideIcon; to?: string }[] = [
-    { key: 'payments', label: t('payments.title'), icon: Wallet, to: '/app/payments' },
+  // `side`: already in the side panel on a computer, so listed here on phones only
+  const items: { key: string; label: string; icon: LucideIcon; to?: string; side?: true }[] = [
+    { key: 'payments', label: t('payments.title'), icon: Wallet, to: '/app/payments', side: true },
     { key: 'leads', label: t('leads.title'), icon: UserRoundSearch, to: '/app/leads' },
-    { key: 'expenses', label: t('expenses.title'), icon: ReceiptText, to: '/app/expenses' },
-    { key: 'attendance', label: t('attendance.title'), icon: CalendarCheck, to: '/app/attendance' },
+    {
+      key: 'expenses',
+      label: t('expenses.title'),
+      icon: ReceiptText,
+      to: '/app/expenses',
+      side: true,
+    },
+    {
+      key: 'attendance',
+      label: t('attendance.title'),
+      icon: CalendarCheck,
+      to: '/app/attendance',
+      side: true,
+    },
     { key: 'plans', label: t('plans.title'), icon: Tags, to: '/app/plans' },
     { key: 'trainers', label: t('app.trainers'), icon: UserRoundCog, to: '/app/trainers' },
     { key: 'qr', label: t('app.qrCards'), icon: QrCode, to: '/app/qr-cards' },
@@ -45,13 +59,16 @@ export default function MorePage() {
     <>
       <PageHeader title={t('nav.more')} />
       <Card className="flex flex-col px-3 py-2">
-        {items.map(({ key, label, icon: Icon, to }) => (
+        {items.map(({ key, label, icon: Icon, to, side }) => (
           <button
             key={key}
             type="button"
             disabled={!to}
             onClick={() => to && void navigate(to)}
-            className="flex min-h-14 items-center gap-3 rounded-tile px-2 text-start hover:bg-surface-2 disabled:opacity-55 disabled:hover:bg-transparent"
+            className={cn(
+              'flex min-h-14 items-center gap-3 rounded-tile px-2 text-start hover:bg-surface-2 disabled:opacity-55 disabled:hover:bg-transparent',
+              side && 'lg:hidden',
+            )}
           >
             <span className="grid size-10 place-items-center rounded-full bg-primary-soft text-accent-strong">
               <Icon size={20} aria-hidden="true" />

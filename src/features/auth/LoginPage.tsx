@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
-import { BrandMark } from '@/components/brand/Logo'
+import { LogoMark } from '@/components/brand/Logo'
 import { IconChip } from '@/components/shared/Avatar'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -48,7 +48,7 @@ export default function LoginPage() {
   return (
     <AuthShell top={<span />}>
       <div className="flex flex-col items-center gap-3 text-center">
-        <BrandMark size={64} />
+        <LogoMark height={60} />
         <h1 lang="en" className="font-brand text-display-lg font-bold text-ink">
           Gymery
         </h1>

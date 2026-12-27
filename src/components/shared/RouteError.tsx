@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useRouteError } from 'react-router'
-import { BrandMark } from '@/components/brand/Logo'
+import { LogoMark } from '@/components/brand/Logo'
 
 /**
  * Any page that cannot open: a clear sentence and a retry, never a blank screen.
@@ -14,7 +14,7 @@ export function RouteError() {
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col items-center justify-center gap-4 px-5 text-center">
-      <BrandMark size={56} />
+      <LogoMark height={48} />
       <p role="alert" className="text-body text-ink-2">
         {t(navigator.onLine ? 'errors.generic' : 'errors.network')}
       </p>

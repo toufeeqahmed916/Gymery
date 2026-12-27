@@ -38,8 +38,12 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
         // Not downloaded up front: Excel and PDF tools (fetched when first used, then kept,
-        // see below), optional jsPDF parts the app never uses, and font subsets nobody needs
-        globIgnores: ['**/{xlsx,jspdf*,html2canvas,purify.es,index.es}-*.js', '**/*vietnamese*'],
+        // see below), logo files for sharing, optional jsPDF parts the app never uses, and font subsets nobody needs
+        globIgnores: [
+          'brand/**',
+          '**/{xlsx,jspdf*,html2canvas,purify.es,index.es}-*.js',
+          '**/*vietnamese*',
+        ],
         navigateFallback: '/index.html',
         runtimeCaching: [
           {

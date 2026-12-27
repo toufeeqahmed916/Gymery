@@ -31,7 +31,7 @@ function SignedInShell({
             <span className="truncate font-display text-h2 text-ink">{gymName}</span>
           </span>
         ) : (
-          <Logo size={32} />
+          <Logo />
         )}
         <div className="ms-auto flex items-center gap-2">
           <LanguageToggle />

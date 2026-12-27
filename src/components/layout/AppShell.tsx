@@ -1,5 +1,7 @@
 import {
+  CalendarCheck,
   ChartPie,
+  ChevronRight,
   House,
   Menu,
   ReceiptText,
@@ -26,18 +28,28 @@ import { SubscriptionBanner } from './SubscriptionBanner'
 
 const OfflineWarmup = lazy(() => import('@/offline/OfflineWarmup'))
 
-type NavKey = 'home' | 'members' | 'insights' | 'more'
+type TabKey = 'home' | 'members' | 'insights' | 'more'
+/** The side panel has room for more pages than the phone's bottom bar. */
+type NavKey = TabKey | 'payments' | 'attendance' | 'expenses' | 'settings'
 
 const PATHS: Record<NavKey, string> = {
   home: '/app',
   members: '/app/members',
+  payments: '/app/payments',
+  attendance: '/app/attendance',
+  expenses: '/app/expenses',
   insights: '/app/insights',
+  settings: '/app/settings',
   more: '/app/more',
 }
 
 function activeNav(pathname: string): NavKey {
   if (pathname.startsWith('/app/members')) return 'members'
+  if (pathname.startsWith('/app/payments')) return 'payments'
+  if (pathname.startsWith('/app/attendance')) return 'attendance'
+  if (pathname.startsWith('/app/expenses')) return 'expenses'
   if (pathname.startsWith('/app/insights')) return 'insights'
+  if (pathname.startsWith('/app/settings')) return 'settings'
   if (pathname === '/app' || pathname === '/app/') return 'home'
   return 'more'
 }
@@ -64,7 +76,18 @@ export default function AppShell() {
     { value: 'members', label: t('nav.members'), icon: Users },
     { value: 'insights', label: t('nav.insights'), icon: ChartPie },
     { value: 'more', label: t('nav.more'), icon: Menu },
-  ] as const satisfies { value: NavKey; label: string; icon: LucideIcon }[]
+  ] as const satisfies { value: TabKey; label: string; icon: LucideIcon }[]
+  const [home, members, insights, more] = items
+  const tab = items.some((i) => i.value === value) ? (value as TabKey) : 'more'
+  const sideItems: { value: NavKey; label: string; icon: LucideIcon }[] = [
+    home,
+    members,
+    { value: 'payments', label: t('payments.title'), icon: Wallet },
+    { value: 'attendance', label: t('attendance.title'), icon: CalendarCheck },
+    { value: 'expenses', label: t('expenses.title'), icon: ReceiptText },
+    insights,
+    more,
+  ]
 
   const go = (key: NavKey) => navigate(PATHS[key])
 
@@ -79,7 +102,7 @@ export default function AppShell() {
   return (
     <div className="min-h-dvh bg-bg lg:flex">
       <Sidebar
-        items={[...items]}
+        items={sideItems}
         value={value}
         onChange={go}
         className="sticky top-0 hidden h-dvh shrink-0 lg:flex"
@@ -95,12 +118,26 @@ export default function AppShell() {
                 {t('app.adminPanel')}
               </button>
             )}
-            <div className="flex items-center gap-2.5 rounded-tile bg-surface-2 p-3">
+            <button
+              type="button"
+              onClick={() => go('settings')}
+              aria-label={`${gym.name}: ${t('nav.settings')}`}
+              aria-current={value === 'settings' ? 'page' : undefined}
+              className={cn(
+                'flex items-center gap-2.5 rounded-tile p-3 text-start transition-colors hover:bg-primary-soft',
+                value === 'settings' ? 'bg-primary-soft' : 'bg-surface-2',
+              )}
+            >
               <Avatar name={gym.name} src={gym.logo_url} size={36} className="rounded-xl" />
               <p dir="auto" className="min-w-0 flex-1 truncate text-body font-semibold text-ink">
                 {gym.name}
               </p>
-            </div>
+              <ChevronRight
+                size={18}
+                className="shrink-0 text-ink-3 rtl:rotate-180"
+                aria-hidden="true"
+              />
+            </button>
           </div>
         }
       />
@@ -120,7 +157,7 @@ export default function AppShell() {
 
       <BottomNav
         items={items}
-        value={value}
+        value={tab}
         onChange={go}
         onAdd={() => setAddOpen(true)}
         className="lg:hidden"
