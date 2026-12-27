@@ -1,4 +1,5 @@
 import {
+  CalendarCheck,
   CircleAlert,
   CircleCheck,
   CircleX,
@@ -24,7 +25,10 @@ import { useOwnerGym } from '@/features/app/owner'
 import { useMembers, usePhotoUrls } from '@/features/members/api'
 import { cn } from '@/lib/cn'
 import { errorMessage } from '@/lib/errors'
-import { dotJoin, formatDate, formatTime, todayPK } from '@/lib/format'
+import { isUnpaid } from '@/features/members/late'
+import { memberBadge } from '@/features/members/lib'
+import { PayBySheet } from '@/features/members/PayBySheet'
+import { daysLeft, dotJoin, formatDate, formatTime, todayPK } from '@/lib/format'
 import type { CachedMember } from '@/offline/db'
 import { cachedMembersByPhoneEnd, useOnline } from '@/offline/queue'
 import { useCheckin, useDayCheckins, type CheckinOutcome, type CheckinTarget } from './api'
@@ -184,6 +188,14 @@ export default function CheckinPage() {
           pending={pending}
           onNext={next}
           onLetIn={() =>
+            void run(
+              result.member ? { memberId: result.member.id } : result.target,
+              result.source,
+              true,
+            )
+          }
+          canPromise={online}
+          onPromised={() =>
             void run(
               result.member ? { memberId: result.member.id } : result.target,
               result.source,
@@ -355,7 +367,13 @@ function DigitsView({
                     {dotJoin(m.member_code, m.plan_name)}
                   </span>
                 </span>
-                <StatusBadge status={m.status} />
+                <StatusBadge
+                  status={memberBadge({
+                    status: m.status,
+                    active: true,
+                    days_left: m.end_date ? daysLeft(m.end_date) : null,
+                  })}
+                />
               </button>
             </li>
           ))}
@@ -373,6 +391,8 @@ function ResultView({
   pending,
   onNext,
   onLetIn,
+  canPromise,
+  onPromised,
   onCollect,
 }: {
   result: Shown
@@ -380,14 +400,22 @@ function ResultView({
   pending: boolean
   onNext: () => void
   onLetIn: () => void
+  canPromise: boolean
+  /** The pay-by date is saved: check the member in */
+  onPromised: () => void
   onCollect: () => void
 }) {
   const { t } = useTranslation()
+  const [promising, setPromising] = useState(false)
   const m = result.member
+  const left = m?.end_date ? daysLeft(m.end_date) : null
+  const late = !!m && isUnpaid({ status: m.status, days_left: left })
   const photos = usePhotoUrls(gymId, [m?.photo_url])
   const photo = m?.photo_url ? photos.data?.[m.photo_url] : null
   const expiredLine = m?.end_date
-    ? t('checkin.expiredOn', { date: formatDate(m.end_date) })
+    ? late
+      ? t('checkin.lateSince', { date: formatDate(m.end_date, 'd MMM'), count: -(left ?? 0) })
+      : t('checkin.expiredOn', { date: formatDate(m.end_date) })
     : t('checkin.noMembership')
 
   let Icon: LucideIcon
@@ -401,6 +429,11 @@ function ResultView({
       title = t('checkin.checkedIn')
       if (result.checked_at) lines.push(formatTime(result.checked_at))
       if (result.warning === 'expired') lines.push(t('checkin.warnExpired'), expiredLine)
+      if (result.warning === 'promised' && m?.pay_by)
+        lines.push(
+          t('checkin.notPaidYet'),
+          t('members.payLater.promised', { date: formatDate(m.pay_by, 'd MMM') }),
+        )
       if (result.warning === 'frozen') lines.push(t('checkin.warnFrozen'))
       break
     case 'already':
@@ -413,8 +446,10 @@ function ResultView({
     case 'expired':
       Icon = CircleX
       tone = 'text-danger'
-      title = t('checkin.expired')
+      title = t(late ? 'checkin.feeNotPaid' : 'checkin.expired')
       lines = [expiredLine]
+      if (m?.pay_by)
+        lines.push(t('members.payLater.missed', { date: formatDate(m.pay_by, 'd MMM') }))
       break
     case 'frozen':
       Icon = Snowflake
@@ -473,6 +508,12 @@ function ResultView({
             {t('checkin.collect')}
           </Button>
         )}
+        {result.result === 'expired' && m && canPromise && (
+          <Button variant="secondary" size="lg" block onClick={() => setPromising(true)}>
+            <CalendarCheck size={18} aria-hidden="true" />
+            {t('members.payLater.title')}
+          </Button>
+        )}
         {blocked && (
           <Button variant="secondary" size="lg" block disabled={pending} onClick={onLetIn}>
             {t('checkin.letIn')}
@@ -482,6 +523,15 @@ function ResultView({
           {t('checkin.next')}
         </Button>
       </div>
+      {promising && m && (
+        <PayBySheet
+          gymId={gymId}
+          member={m}
+          saveLabel={t('members.payLater.saveAndCheckIn')}
+          onClose={() => setPromising(false)}
+          onSaved={onPromised}
+        />
+      )}
     </div>
   )
 }

@@ -1,5 +1,5 @@
 import { toast } from 'sonner'
-import { RefreshCw, Search, X } from 'lucide-react'
+import { CalendarClock, RefreshCw, Search, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useSearchParams } from 'react-router'
@@ -20,10 +20,11 @@ import { matchesSearch } from '@/features/members/lib'
 import { METHODS } from '@/features/members/schemas'
 import { usePlans } from '@/features/plans/api'
 import { cn } from '@/lib/cn'
+import { nextStart, planEnd } from '@/lib/cycle'
 import { errorMessage } from '@/lib/errors'
 import { formatDate, formatRs, todayPK } from '@/lib/format'
 import type { PaymentMethod } from '@/types/database'
-import { useCollectPayment, useMemberOpenInvoices, type PaymentResult } from './api'
+import { useCollectPayment, useLastEndDate, useMemberOpenInvoices, type PaymentResult } from './api'
 import { ReceiptSheet } from './ReceiptSheet'
 
 type Purpose = { kind: 'invoice'; id: string } | { kind: 'renew' } | { kind: 'other' }
@@ -47,6 +48,7 @@ export default function CollectFeePage() {
   // Choices left null fall back to defaults derived below (no syncing effects).
   const [purposeChoice, setPurpose] = useState<Purpose | null>(null)
   const [planChoice, setPlanId] = useState('')
+  const [fresh, setFresh] = useState(false)
   const [discount, setDiscount] = useState('')
   const [discountReason, setDiscountReason] = useState('')
   const [typedAmount, setAmount] = useState<number | null>(null)
@@ -78,6 +80,23 @@ export default function CollectFeePage() {
     (activePlans.find((p) => p.name === member?.plan_name) ?? activePlans[0])?.id ||
     ''
   const plan = activePlans.find((p) => p.id === planId)
+  // Paying late keeps the fee date; "fresh" starts the plan on the payment day instead.
+  const lastEndQuery = useLastEndDate(gym.id, memberId)
+  const lastEnd = lastEndQuery.data === undefined ? (member?.end_date ?? null) : lastEndQuery.data
+  const continued = plan ? nextStart(lastEnd, plan.duration_days, todayPK()) : null
+  const canChoose = !!lastEnd && !!continued && lastEnd < date && continued < date
+  const startFresh = canChoose && fresh
+  const cameSince =
+    canChoose &&
+    member?.last_checkin_at &&
+    formatDate(member.last_checkin_at, 'yyyy-MM-dd') > lastEnd
+      ? member.last_checkin_at
+      : null
+  const period = (start: string) =>
+    t('members.period', {
+      from: formatDate(start, 'd MMM'),
+      to: formatDate(planEnd(start, plan?.duration_days ?? 1)),
+    })
   const invoice = purpose?.kind === 'invoice' ? open.find((i) => i.id === purpose.id) : undefined
   const discountRs = toRupees(discount)
   const renewTotal = plan ? Math.max(plan.price - discountRs, 0) : 0
@@ -136,6 +155,7 @@ export default function CollectFeePage() {
         planId: purpose.kind === 'renew' ? planId : null,
         discount: purpose.kind === 'renew' ? discountRs : 0,
         discountReason: purpose.kind === 'renew' ? discountReason.trim() || null : null,
+        startDate: purpose.kind === 'renew' && startFresh ? date : null,
         date,
         note,
         screenshot,
@@ -161,6 +181,7 @@ export default function CollectFeePage() {
     setMemberId(null)
     setPurpose(null)
     setPlanId('')
+    setFresh(false)
     setDiscount('')
     setDiscountReason('')
     setAmount(null)
@@ -229,6 +250,7 @@ export default function CollectFeePage() {
                 setMemberId(id)
                 setPurpose(null)
                 setPlanId('')
+                setFresh(false)
                 setAmount(null)
                 setErrors({})
               }}
@@ -278,6 +300,33 @@ export default function CollectFeePage() {
                 setAmount(null)
               }}
             />
+            {continued && !canChoose && (
+              <p className="flex items-center gap-2 rounded-tile bg-surface-2 px-4 py-3 text-body text-ink-2">
+                <CalendarClock size={16} className="shrink-0" aria-hidden="true" />
+                {period(continued)}
+              </p>
+            )}
+            {continued && canChoose && (
+              <fieldset aria-label={t('payments.startFrom')} className="flex flex-col gap-2">
+                <PurposeOption
+                  selected={!fresh}
+                  onClick={() => setFresh(false)}
+                  title={t('payments.continueFrom', { date: formatDate(continued, 'd MMM') })}
+                  subtitle={period(continued)}
+                />
+                <PurposeOption
+                  selected={fresh}
+                  onClick={() => setFresh(true)}
+                  title={t('payments.startFresh', { date: formatDate(date, 'd MMM') })}
+                  subtitle={period(date)}
+                />
+                <p className="text-caption text-ink-2">
+                  {cameSince
+                    ? t('payments.cameSince', { date: formatDate(cameSince, 'd MMM') })
+                    : t('payments.notSeenSince')}
+                </p>
+              </fieldset>
+            )}
             <div className="grid grid-cols-2 gap-3">
               <Field
                 label={`${t('members.form.discount')} (${t('common.optional')})`}

@@ -372,20 +372,22 @@ Instead of a member app, every member gets a **private link** like `https://gyme
 
 - **Money:** store as integer **rupees** (`bigint`), never floats. Display `Rs 3,000`. Currency PKR only.
 - **Timezone:** all date logic in `Asia/Karachi`. Store `timestamptz`; derive dates with the gym's timezone.
-- **Membership period:** `end_date = start_date + plan.duration - 1 day`. Renewal before expiry starts the day after current `end_date`; renewal after expiry starts on payment date (owner can override).
+- **Membership period (fixed fee date):** a month is a calendar month: 26 Dec – 25 Jan (30 days = 1 month, 365 = 12 months, other lengths are counted in days). Rules live twice and are tested against each other: SQL `plan_end` / `next_cycle_start` and `src/lib/cycle.ts`.
+- **Renewal:** always continues from the day after the old `end_date`, early **or late** (up to 30 days late), so the fee date never moves. More than 30 days late = the member had left: starts today. The owner can pick another start ("Start from today" on Collect fee, start date on Renew).
+- **Will pay later (`members.pay_by`):** the member says when they will pay (today … +31 days). Until that day check-in works (with a "Fee not paid yet" note) and fee reminders wait; on the day a reminder is made; after it check-in is refused again and the app shows "Promised 1 Jan, not paid". Renewing or clearing all dues removes it.
 - **Member status** (computed, also refreshed daily by cron):
   - `active`: today ≤ end_date and not frozen
   - `expiring`: active and end_date within `settings.expiring_days` (default 7)
-  - `expired`: today > end_date
+  - `expired`: today > end_date. The app shows it as **Not paid** (with days late, the renewal fee and "Remind on WhatsApp") for the first 30 days, then as Expired (`src/features/members/late.ts`)
   - `frozen`: active freeze period covers today
   - `inactive` flag (separate): active member with no check-in for `settings.inactive_days` (default 7)
 - **Freeze:** freeze from/to; on unfreeze or end, `end_date += frozen days`. Max freeze days per plan (setting).
 - **Partial payments:** a membership charge (`invoice`) has `amount_due`; payments reduce `balance`. Status `paid` / `partial` / `pending` / `overdue` (past due date).
 - **Discounts:** reason required, stored on the membership.
 - **Receipts:** per-gym sequence, format `{PREFIX}-{YYYY}-{0001}` (prefix default from gym name initials). Never reused, even if a payment is voided. Payments are **voided, not deleted** (reason required, kept in history).
-- **Check-in:** one check-in per member per day counts for streak/attendance (further scans just show "already checked in"). Expired members are blocked with a "Collect fee" shortcut (owner setting: block or allow with warning).
+- **Check-in:** one check-in per member per day counts for streak/attendance (further scans just show "already checked in"). Expired members are blocked with "Collect fee", "Will pay later" and "Let in today only" (owner setting: block or allow with warning).
 - **Streak:** consecutive days with check-in, skipping the gym's weekly off day(s).
-- **Reminders (queue generation, daily 7:00 AM via cron):** renewal at D-7, D-3, D-1 (configurable) and D+1 overdue; inactive at 7 days; win-back at 15/30/60 days after expiry; birthdays; lead follow-ups at day 1/3/7; trial ending. Each queue item stores template, rendered text, status (`pending`/`sent`/`skipped`), sent_by, sent_at. Do not duplicate the same reminder for the same member+reason+date.
+- **Reminders (queue generation, daily 7:00 AM via cron):** renewal at D-7, D-3, D-1 (configurable) and overdue at D+1, D+3, D+7 (or on the promised day and 2 days after it); inactive at 7 days; win-back at 15/30/60 days after expiry; birthdays; lead follow-ups at day 1/3/7; trial ending. Each queue item stores template, rendered text, status (`pending`/`sent`/`skipped`), sent_by, sent_at. Renewing or a new promise skips waiting fee reminders. Do not duplicate the same reminder for the same member+reason+date.
 - **Gym subscription:** if `gyms.subscription_end < today` → read-only mode (RLS denies writes, UI shows a banner with "Contact Gymery on WhatsApp").
 
 ---
@@ -423,7 +425,7 @@ Core tables:
 - `profiles` — id (= auth.users.id), full_name, phone, language, theme, must_change_password bool, is_super_admin bool
 - `trainers` — id, gym_id, name, phone, salary, commission_pct, active (**names only, not logins**)
 - `plans` — id, gym_id, name, duration_days, price, admission_fee, perks text[], tag, freeze_max_days, active, sort
-- `members` — id, gym_id, member_code (short, for QR), full_name, phone, gender, dob, cnic, photo_url, emergency_contact, goal, health_notes, trainer_id (→ trainers), join_date, status (cached), last_checkin_at, streak, source, referred_by, **card_token (unique)**, active
+- `members` — id, gym_id, member_code (short, for QR), full_name, phone, gender, dob, cnic, photo_url, emergency_contact, goal, health_notes, trainer_id (→ trainers), join_date, status (cached), last_checkin_at, streak, source, referred_by, **card_token (unique)**, pay_by (promised pay date), active
 - `memberships` — id, gym_id, member_id, plan_id, start_date, end_date, price, discount, discount_reason, status
 - `freezes` — id, gym_id, membership_id, from_date, to_date, reason
 - `invoices` — id, gym_id, member_id, membership_id nullable, type (`membership`,`admission`,`pt`,`product`,`other`), amount_due, due_date, balance, status
@@ -440,7 +442,7 @@ Core tables:
 - `gyms.fee_amount`, `gyms.fee_months` = the deal (months null = one-time, stored with `subscription_end` 2099-12-31 = lifetime). `plan_tier` is no longer used in the app
 - Platform: `client_requests` (waiting clients, super admin only; the `gym_from_request` trigger turns one into "approved" + first payment when its gym is created), `platform_payments` (gym_id, amount, method, period_from, period_to, note), `admin_actions` (super admin activity)
 
-**Views / RPCs:** `v_member_status`, `v_today_dashboard(gym_id)`, `rpc_collect_payment(...)` (one transaction: payment + receipt number + invoice balance + membership extension), `rpc_checkin(member_code)`, `rpc_freeze`, `rpc_unfreeze`, `rpc_regenerate_card_token(member_id)`, **`get_member_card(token)`** (security definer, executable only by `service_role`, returns only the safe fields listed in §7.4).
+**Views / RPCs:** `v_member_status`, `v_today_dashboard(gym_id)`, `rpc_collect_payment(...)` (one transaction: payment + receipt number + invoice balance + membership extension), `rpc_checkin(member_code)`, `rpc_set_pay_by(member_id, date)`, `rpc_freeze`, `rpc_unfreeze`, `rpc_regenerate_card_token(member_id)`, **`get_member_card(token)`** (security definer, executable only by `service_role`, returns only the safe fields listed in §7.4).
 
 **RLS (must):**
 - Helper `my_gym_id()` (security definer): returns `gyms.id` where `owner_id = auth.uid()`.

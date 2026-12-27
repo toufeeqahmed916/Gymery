@@ -72,7 +72,8 @@
     "trial": "Trial",
     "inactive": "Inactive",
     "daysLeft_one": "{{count}} day left",
-    "daysLeft_other": "{{count}} days left"
+    "daysLeft_other": "{{count}} days left",
+    "unpaid": "Not paid"
   },
   "home": {
     "greeting": "Assalam o Alaikum",
@@ -100,7 +101,9 @@
     "lastMonth": "Last month",
     "checkinsTitle": "Today's check-ins",
     "noCheckins": "No check-ins yet today",
-    "noPayments": "No payments yet"
+    "noPayments": "No payments yet",
+    "unpaid": "Plan ended, not paid",
+    "promised": "Promised to pay by today"
   },
   "insights": {
     "title": "Insights",
@@ -163,7 +166,9 @@
       "frozen": "Frozen",
       "dues": "Pending dues",
       "inactive": "Inactive",
-      "archived": "Deactivated"
+      "archived": "Deactivated",
+      "unpaid": "Not paid",
+      "promised": "Will pay later"
     },
     "noPlan": "No plan",
     "noPlanBody": "This member has no membership yet.",
@@ -282,7 +287,35 @@
     "referredBy": "Referred by",
     "referred_one": "Brought {{count}} member",
     "referred_other": "Brought {{count}} members",
-    "referralReward": "Referral reward: {{reward}}"
+    "referralReward": "Referral reward: {{reward}}",
+    "renewalLate_one": "Renewal fee not paid · {{count}} day late",
+    "renewalLate_other": "Renewal fee not paid · {{count}} days late",
+    "remind": "Remind on WhatsApp",
+    "remindName": "Remind {{name}} on WhatsApp",
+    "remindDefault": {
+      "overdue": "Assalam o Alaikum {member_name}, your {gym_name} membership ended on {end_date}. Please renew: Rs {amount} via {payment_accounts}. Thank you!",
+      "due_fee": "Assalam o Alaikum {member_name}, Rs {balance} is pending at {gym_name}. Pay via {payment_accounts}. Thank you!"
+    },
+    "renewLateHint": "Continues from the old date (ended {{date}}), so the fee date stays the same. Change it if the member was not coming.",
+    "period": "{{from}} to {{to}}",
+    "cameLate_one": "Came {{count}} day after the plan ended",
+    "cameLate_other": "Came {{count}} days after the plan ended",
+    "payLater": {
+      "title": "Will pay later",
+      "body": "The member can check in until this day. Fee reminders wait too.",
+      "date": "Will pay on",
+      "saved": "Saved · will pay on {{date}}",
+      "removed": "Promise removed",
+      "remove": "Remove promise",
+      "change": "Change pay date",
+      "promised": "Will pay on {{date}}",
+      "missed": "Promised {{date}}, not paid",
+      "saveAndCheckIn": "Save and check in",
+      "inDays_one": "Tomorrow",
+      "inDays_other": "In {{count}} days",
+      "promisedShort": "Pays {{date}}",
+      "missedShort": "Missed {{date}}"
+    }
   },
   "plans": {
     "title": "Plans",
@@ -342,7 +375,9 @@
     "validTill": "Valid till {{date}}",
     "daysLeftShort": "days left",
     "renew": "Renew",
-    "freeze": "Freeze"
+    "freeze": "Freeze",
+    "daysLateShort": "days late",
+    "endedOn": "Ended {{date}}"
   },
   "fee": {
     "title": "Collect fee",
@@ -472,7 +507,8 @@
       "addon_not_found": "That add-on is no longer on sale.",
       "charge_not_found": "This charge no longer exists.",
       "charge_has_payments": "A payment was already recorded for this add-on, so it can’t be removed.",
-      "already_lifetime": "This gym has already paid once for lifetime access."
+      "already_lifetime": "This gym has already paid once for lifetime access.",
+      "invalid_pay_by": "Pick a day from today up to one month ahead."
     },
     "dbUpdateNeeded": "This needs a database update that hasn’t been installed yet. Ask Gymery support.",
     "clientWaiting": "A client with this email is already waiting."
@@ -930,7 +966,12 @@
       "note": "Note",
       "voided": "Voided",
       "voidReason": "Void reason"
-    }
+    },
+    "startFrom": "New plan starts",
+    "continueFrom": "Continue from {{date}}",
+    "startFresh": "Start from {{date}}",
+    "cameSince": "Last visit was {{date}}, after the plan ended. Continuing is fair.",
+    "notSeenSince": "No visit since the plan ended. If the member was away, you can start from today."
   },
   "offline": {
     "banner_one": "Offline · {{count}} item will sync",
@@ -985,7 +1026,7 @@
     "notFoundBody": "This QR does not belong to an active member of this gym.",
     "warnExpired": "Let in with an expired membership",
     "warnFrozen": "Let in while frozen",
-    "letIn": "Let in anyway",
+    "letIn": "Let in today only",
     "collect": "Collect fee",
     "next": "Next member",
     "savedOffline": "Saved offline · will sync",
@@ -993,7 +1034,11 @@
     "offline": "Offline",
     "readOnly": "This gym is read-only, so check-ins cannot be saved.",
     "todayCount_one": "{{count}} check-in today",
-    "todayCount_other": "{{count}} check-ins today"
+    "todayCount_other": "{{count}} check-ins today",
+    "feeNotPaid": "Fee not paid",
+    "lateSince_one": "Plan ended {{date}} · {{count}} day late",
+    "lateSince_other": "Plan ended {{date}} · {{count}} days late",
+    "notPaidYet": "Fee not paid yet"
   },
   "attendance": {
     "title": "Attendance",

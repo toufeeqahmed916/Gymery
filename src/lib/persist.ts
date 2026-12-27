@@ -12,7 +12,7 @@ import { queryClient } from './query-client'
  */
 
 /** Raise this when the shape of cached query data changes. */
-const VERSION = 1
+const VERSION = 2
 const MAX_AGE = 7 * 24 * 60 * 60_000
 const SAVE_DELAY = 1_500
 const KEY = 'snapshot'

@@ -19,6 +19,7 @@ import { Avatar } from '@/components/shared/Avatar'
 import { LanguageToggle } from '@/components/shared/LanguageToggle'
 import { WhatsAppButton } from '@/components/shared/Misc'
 import { ProgressRing } from '@/components/shared/RingChart'
+import { isUnpaid } from '@/features/members/late'
 import { StatusBadge, type Status } from '@/components/shared/StatusBadge'
 import { Button } from '@/components/ui/button'
 import { Sheet } from '@/components/ui/dialog'
@@ -74,9 +75,12 @@ function useDarkNoIndex() {
 function CardBody({ card }: { card: MemberCard }) {
   const { t } = useTranslation()
   const { gym, member, membership } = card
-  const status: Status = CARD_STATUSES.includes(member.status as Status)
-    ? (member.status as Status)
-    : 'expired'
+  const late = !!membership && isUnpaid({ status: member.status, days_left: membership.days_left })
+  const status: Status = late
+    ? 'unpaid'
+    : CARD_STATUSES.includes(member.status as Status)
+      ? (member.status as Status)
+      : 'expired'
   const [receipt, setReceipt] = useState<Receipt | null>(null)
 
   return (
@@ -105,18 +109,20 @@ function CardBody({ card }: { card: MemberCard }) {
         {membership ? (
           <div className="mt-5 flex items-center gap-4 rounded-tile bg-white/10 p-4">
             <ProgressRing
-              value={Math.max(membership.days_left, 0) / Math.max(membership.total_days, 1)}
+              value={
+                late ? 1 : Math.max(membership.days_left, 0) / Math.max(membership.total_days, 1)
+              }
               size={84}
               stroke={7}
-              color={status === 'expired' ? 'var(--danger)' : 'var(--accent)'}
+              color={status === 'expired' || late ? 'var(--danger)' : 'var(--accent)'}
               trackColor="rgba(255,255,255,0.14)"
             >
               <div className="text-center leading-none">
                 <p className="font-brand text-h1 font-bold num">
-                  {Math.max(membership.days_left, 0)}
+                  {late ? -membership.days_left : Math.max(membership.days_left, 0)}
                 </p>
                 <p className="mt-0.5 text-[10px] font-semibold text-white/70 uppercase">
-                  {t('membership.daysLeftShort')}
+                  {t(late ? 'membership.daysLateShort' : 'membership.daysLeftShort')}
                 </p>
               </div>
             </ProgressRing>
@@ -125,7 +131,7 @@ function CardBody({ card }: { card: MemberCard }) {
                 {membership.plan_name}
               </p>
               <p className="text-caption text-white/75">
-                {status === 'expired'
+                {status === 'expired' || late
                   ? t('card.expiredOn', { date: formatDate(membership.end_date, 'd MMM yyyy') })
                   : t('membership.validTill', {
                       date: formatDate(membership.end_date, 'd MMM yyyy'),

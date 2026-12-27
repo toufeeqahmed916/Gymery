@@ -72,7 +72,8 @@
     "trial": "ٹرائل",
     "inactive": "غیر حاضر",
     "daysLeft_one": "{{count}} دن باقی",
-    "daysLeft_other": "{{count}} دن باقی"
+    "daysLeft_other": "{{count}} دن باقی",
+    "unpaid": "فیس باقی"
   },
   "home": {
     "greeting": "السلام علیکم",
@@ -100,7 +101,9 @@
     "lastMonth": "پچھلا ماہ",
     "checkinsTitle": "آج کی حاضری",
     "noCheckins": "آج ابھی کوئی چیک اِن نہیں",
-    "noPayments": "ابھی کوئی ادائیگی نہیں"
+    "noPayments": "ابھی کوئی ادائیگی نہیں",
+    "unpaid": "پلان ختم، فیس باقی",
+    "promised": "آج تک ادائیگی کا وعدہ"
   },
   "insights": {
     "title": "رپورٹ",
@@ -163,7 +166,9 @@
       "frozen": "فریز",
       "dues": "بقایا",
       "inactive": "غیر حاضر",
-      "archived": "غیر فعال کیے گئے"
+      "archived": "غیر فعال کیے گئے",
+      "unpaid": "فیس باقی",
+      "promised": "بعد میں دیں گے"
     },
     "noPlan": "کوئی پلان نہیں",
     "noPlanBody": "اس ممبر کی ابھی کوئی ممبرشپ نہیں۔",
@@ -282,7 +287,35 @@
     "referredBy": "کس نے بھیجا",
     "referred_one": "{{count}} ممبر لائے",
     "referred_other": "{{count}} ممبرز لائے",
-    "referralReward": "ریفرل انعام: {{reward}}"
+    "referralReward": "ریفرل انعام: {{reward}}",
+    "renewalLate_one": "تجدید کی فیس باقی · {{count}} دن لیٹ",
+    "renewalLate_other": "تجدید کی فیس باقی · {{count}} دن لیٹ",
+    "remind": "واٹس ایپ پر یاد دہانی",
+    "remindName": "{{name}} کو واٹس ایپ پر یاد دہانی",
+    "remindDefault": {
+      "overdue": "السلام علیکم {member_name}، {gym_name} میں آپ کی ممبرشپ {end_date} کو ختم ہو گئی۔ براہ کرم تجدید کریں: {amount} روپے، ادائیگی: {payment_accounts}۔ شکریہ!",
+      "due_fee": "السلام علیکم {member_name}، {gym_name} میں آپ کے {balance} روپے باقی ہیں۔ ادائیگی: {payment_accounts}۔ شکریہ!"
+    },
+    "renewLateHint": "پرانی تاریخ ({{date}}) سے ہی جاری رہے گا، اس لیے فیس کی تاریخ وہی رہتی ہے۔ اگر ممبر نہیں آ رہا تھا تو تاریخ بدل دیں۔",
+    "period": "{{from}} سے {{to}} تک",
+    "cameLate_one": "پلان ختم ہونے کے بعد {{count}} دن آئے",
+    "cameLate_other": "پلان ختم ہونے کے بعد {{count}} دن آئے",
+    "payLater": {
+      "title": "فیس بعد میں دیں گے",
+      "body": "اس دن تک ممبر چیک اِن کر سکتا ہے۔ فیس کی یاد دہانی بھی رکی رہے گی۔",
+      "date": "ادائیگی کی تاریخ",
+      "saved": "محفوظ · {{date}} کو فیس دیں گے",
+      "removed": "وعدہ ہٹا دیا گیا",
+      "remove": "وعدہ ہٹائیں",
+      "change": "ادائیگی کی تاریخ بدلیں",
+      "promised": "{{date}} کو فیس دیں گے",
+      "missed": "{{date}} کا وعدہ تھا، فیس نہیں دی",
+      "saveAndCheckIn": "محفوظ کریں اور چیک اِن کریں",
+      "inDays_one": "کل",
+      "inDays_other": "{{count}} دن میں",
+      "promisedShort": "{{date}} کو دیں گے",
+      "missedShort": "{{date}} کو نہیں دی"
+    }
   },
   "plans": {
     "title": "پلانز",
@@ -342,7 +375,9 @@
     "validTill": "{{date}} تک کارآمد",
     "daysLeftShort": "دن باقی",
     "renew": "تجدید کریں",
-    "freeze": "منجمد کریں"
+    "freeze": "منجمد کریں",
+    "daysLateShort": "دن لیٹ",
+    "endedOn": "{{date}} کو ختم ہوا"
   },
   "fee": {
     "title": "فیس وصول کریں",
@@ -472,7 +507,8 @@
       "addon_not_found": "یہ ایڈ آن اب دستیاب نہیں۔",
       "charge_not_found": "یہ واجب الادا رقم موجود نہیں۔",
       "charge_has_payments": "اس ایڈ آن کی ادائیگی درج ہو چکی ہے، اس لیے یہ نہیں ہٹ سکتا۔",
-      "already_lifetime": "اس جم نے ہمیشہ کے لیے ایک بار ادائیگی کر دی ہے۔"
+      "already_lifetime": "اس جم نے ہمیشہ کے لیے ایک بار ادائیگی کر دی ہے۔",
+      "invalid_pay_by": "آج سے ایک مہینے کے اندر کا دن چنیں۔"
     },
     "dbUpdateNeeded": "اس کے لیے ڈیٹا بیس اپڈیٹ درکار ہے جو ابھی انسٹال نہیں ہوئی۔ Gymery سپورٹ سے رابطہ کریں۔",
     "clientWaiting": "اس ای میل والا کلائنٹ پہلے سے منتظر ہے۔"
@@ -930,7 +966,12 @@
       "note": "نوٹ",
       "voided": "منسوخ",
       "voidReason": "منسوخی کی وجہ"
-    }
+    },
+    "startFrom": "نیا پلان کب سے",
+    "continueFrom": "{{date}} سے جاری رکھیں",
+    "startFresh": "{{date}} سے شروع کریں",
+    "cameSince": "آخری بار {{date}} کو آئے، پلان ختم ہونے کے بعد۔ جاری رکھنا مناسب ہے۔",
+    "notSeenSince": "پلان ختم ہونے کے بعد نہیں آئے۔ اگر ممبر غیر حاضر تھا تو آج سے شروع کر سکتے ہیں۔"
   },
   "offline": {
     "banner_one": "آف لائن · {{count}} آئٹم بعد میں سنک ہوگا",
@@ -985,7 +1026,7 @@
     "notFoundBody": "یہ QR اس جم کے کسی فعال ممبر کا نہیں ہے۔",
     "warnExpired": "ختم شدہ ممبرشپ کے ساتھ اندر جانے دیا",
     "warnFrozen": "منجمد ہونے کے باوجود اندر جانے دیا",
-    "letIn": "پھر بھی اندر جانے دیں",
+    "letIn": "صرف آج اندر جانے دیں",
     "collect": "فیس وصول کریں",
     "next": "اگلا ممبر",
     "savedOffline": "آف لائن محفوظ · بعد میں سنک ہوگا",
@@ -993,7 +1034,11 @@
     "offline": "آف لائن",
     "readOnly": "یہ جم صرف دیکھنے کے لیے ہے، اس لیے چیک اِن محفوظ نہیں ہو سکتے۔",
     "todayCount_one": "آج {{count}} چیک اِن",
-    "todayCount_other": "آج {{count}} چیک اِن"
+    "todayCount_other": "آج {{count}} چیک اِن",
+    "feeNotPaid": "فیس ادا نہیں ہوئی",
+    "lateSince_one": "پلان {{date}} کو ختم ہوا · {{count}} دن لیٹ",
+    "lateSince_other": "پلان {{date}} کو ختم ہوا · {{count}} دن لیٹ",
+    "notPaidYet": "فیس ابھی باقی ہے"
   },
   "attendance": {
     "title": "حاضری",

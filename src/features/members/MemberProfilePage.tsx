@@ -57,11 +57,14 @@ import {
 import { cardLink, memberBadge } from './lib'
 import { PaymentDetailSheet } from '@/features/payments/PaymentDetailSheet'
 import { ChangePlanSheet, FreezeSheet, RenewSheet } from './MemberSheets'
-import { useWelcomeText } from './hooks'
+import { PayBySheet } from './PayBySheet'
+import { PromiseLine } from './PromiseLine'
+import { useFeeReminder, useWelcomeText } from './hooks'
 import { MemberTraining } from '@/features/trainers/MemberTraining'
 
 type Tab = 'payments' | 'attendance' | 'notes'
-type SheetKind = 'renew' | 'change' | 'freeze' | 'token' | 'active' | 'unfreeze' | 'addon' | null
+type SheetKind =
+  'renew' | 'change' | 'freeze' | 'token' | 'active' | 'unfreeze' | 'addon' | 'payBy' | null
 
 /** §7.2.4 Member profile. */
 export default function MemberProfilePage() {
@@ -123,9 +126,17 @@ function Profile({ detail }: { detail: MemberDetail }) {
   const badge: Status = memberBadge({
     status: status?.status ?? member.status,
     active: member.active,
-    is_inactive: member.is_inactive,
+    days_left: status?.days_left ?? null,
   })
+  const feeReminder = useFeeReminder()
+  const fee = status && member.active ? feeReminder(status, current?.plan_id) : null
+  const owed = fee?.owed ?? dues
   const link = cardLink(member.card_token)
+  const promised = !!status?.pay_by && status.pay_by >= today && owed > 0
+  // Trained after the plan ended: the renewal should continue from the old date
+  const cameLate = fee?.late
+    ? detail.checkins.filter((c) => !!status?.end_date && c.checkin_date > status.end_date).length
+    : 0
 
   const copyLink = async () => {
     try {
@@ -206,7 +217,7 @@ function Profile({ detail }: { detail: MemberDetail }) {
                   1,
                 1,
               )}
-              status={(status?.status ?? 'expired') as Status}
+              status={member.active ? badge : ((status?.status ?? 'expired') as Status)}
               onRenew={readOnly || !member.active ? undefined : () => setSheet('renew')}
               onFreeze={
                 readOnly || !member.active || current.end_date < today
@@ -264,13 +275,23 @@ function Profile({ detail }: { detail: MemberDetail }) {
           <p
             className={cn(
               'font-brand text-display-lg font-bold num',
-              dues > 0 ? 'text-ink' : 'text-ink-3',
+              owed > 0 ? 'text-ink' : 'text-ink-3',
             )}
           >
-            {formatRs(dues)}
+            {formatRs(owed)}
           </p>
+          {fee?.late && (
+            <StatusBadge
+              status="unpaid"
+              label={t('members.renewalLate', { count: -(status?.days_left ?? 0) })}
+            />
+          )}
+          {status && <PromiseLine member={status} />}
+          {cameLate > 0 && (
+            <p className="text-caption text-ink-2">{t('members.cameLate', { count: cameLate })}</p>
+          )}
           {openInvoices.length === 0 ? (
-            <StatusBadge status="paid" label={t('members.noDues')} />
+            !fee?.late && <StatusBadge status="paid" label={t('members.noDues')} />
           ) : (
             <ul className="flex flex-col divide-y divide-border">
               {openInvoices.map((i) => (
@@ -301,13 +322,27 @@ function Profile({ detail }: { detail: MemberDetail }) {
               ))}
             </ul>
           )}
+          {member.phone && fee && owed > 0 && (
+            <WhatsAppButton
+              block
+              phone={member.phone}
+              text={fee.text}
+              label={t('members.remind')}
+            />
+          )}
           {!readOnly && member.active && (
             <Button
-              variant={dues > 0 ? 'primary' : 'secondary'}
+              variant={owed > 0 ? 'primary' : 'secondary'}
               onClick={() => void navigate(`/app/fee?member=${member.id}`)}
             >
               <Wallet size={16} aria-hidden="true" />
               {t('actions.collectFee')}
+            </Button>
+          )}
+          {!readOnly && member.active && owed > 0 && (
+            <Button variant="secondary" onClick={() => setSheet('payBy')}>
+              <CalendarClock size={16} aria-hidden="true" />
+              {t(promised ? 'members.payLater.change' : 'members.payLater.title')}
             </Button>
           )}
           {!readOnly && member.active && (
@@ -440,6 +475,9 @@ function Profile({ detail }: { detail: MemberDetail }) {
       </Card>
 
       {/* sheets */}
+      {sheet === 'payBy' && (
+        <PayBySheet gymId={gym.id} member={member} onClose={() => setSheet(null)} />
+      )}
       {sheet === 'addon' && <SellAddonSheet member={member} onClose={() => setSheet(null)} />}
       <ConfirmSheet
         open={!!removingAddon}

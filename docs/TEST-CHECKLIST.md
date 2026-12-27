@@ -30,6 +30,10 @@ Part A is for now, on your computer. Part B is for a real phone, after the app i
       Expect: status Frozen and a later end date. Tap **Unfreeze**: unused days come off again.
 - [ ] **A8. Renew.** Tap **Renew**.
       Expect: the new plan starts the day after the current one ends, and the fee is added to dues.
+- [ ] **A8b. Late member.** Add a member whose monthly plan started 35 days ago, no payment dues left. Check them in.
+      Expect: red "Fee not paid". Tap **Will pay later**, pick a day, **Save and check in**: they are in, with "Will pay on …".
+- [ ] **A8c. Pay late.** Collect the fee for that member.
+      Expect: **Continue from** the old date is already chosen, and the new end date is one month after the old one.
 - [ ] **A9. Edit.** Tap **Edit**, add a photo and change the goal, then **Save**.
       Expect: the photo shows in the members list.
 

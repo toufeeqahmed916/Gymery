@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useSearchParams } from 'react-router'
 import { PageHeader } from '@/components/layout/PageHeader'
-import { EmptyState } from '@/components/shared/Misc'
+import { EmptyState, WhatsAppButton } from '@/components/shared/Misc'
 import { MemberRow } from '@/components/shared/Rows'
 import { FilterChips } from '@/components/shared/SegmentedControl'
 import { StatusBadge } from '@/components/shared/StatusBadge'
@@ -13,8 +13,10 @@ import { Field, SelectField } from '@/components/ui/input'
 import { useOwnerGym } from '@/features/app/owner'
 import { FormError } from '@/features/auth/AuthShell'
 import { errorMessage } from '@/lib/errors'
-import { dotJoin, formatDate, formatRs } from '@/lib/format'
+import { dotJoin, formatDate, formatRs, todayPK } from '@/lib/format'
 import { useMembers, usePhotoUrls, type MemberListRow } from './api'
+import { useFeeReminder } from './hooks'
+import { payPromise } from './late'
 import {
   MEMBER_FILTERS,
   MEMBER_SORTS,
@@ -57,10 +59,21 @@ export default function MembersPage() {
     [all, filter, query, sort],
   )
 
+  const feeReminder = useFeeReminder()
+  const canRemind = filter === 'unpaid' || filter === 'dues' || filter === 'promised'
+
+  const today = todayPK()
+
   const setFilter = (f: MemberFilter) =>
     setParams(f === 'all' ? {} : { filter: f }, { replace: true })
 
   const subline = (m: MemberListRow) => {
+    const p = m.active ? payPromise(m, today) : null
+    if (p) {
+      return t(p.missed ? 'members.payLater.missedShort' : 'members.payLater.promisedShort', {
+        date: formatDate(p.date, 'd MMM'),
+      })
+    }
     if (!m.plan_name || !m.end_date) return t('members.noPlan')
     if (m.days_left !== null && m.days_left >= 0) {
       return dotJoin(m.plan_name, t('status.daysLeft', { count: m.days_left }))
@@ -168,8 +181,9 @@ export default function MembersPage() {
           ) : (
             <ul className="divide-y divide-border">
               {visible.map((m) => (
-                <li key={m.id}>
+                <li key={m.id} className="flex items-center gap-2">
                   <MemberRow
+                    className="min-w-0 flex-1"
                     name={m.full_name}
                     photoUrl={m.photo_url ? photos.data?.[m.photo_url] : null}
                     subline={subline(m)}
@@ -191,6 +205,14 @@ export default function MembersPage() {
                       </div>
                     }
                   />
+                  {canRemind && m.phone && (
+                    <WhatsAppButton
+                      round
+                      phone={m.phone}
+                      text={feeReminder(m).text}
+                      label={t('members.remindName', { name: m.full_name })}
+                    />
+                  )}
                 </li>
               ))}
             </ul>

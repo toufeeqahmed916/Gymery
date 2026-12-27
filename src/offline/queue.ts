@@ -204,6 +204,7 @@ export async function cacheMembers(gymId: string, rows: MemberStatusRow[]) {
       phone: m.phone,
       status: m.status,
       end_date: m.end_date,
+      pay_by: m.pay_by,
       plan_name: m.plan_name,
       photo_url: m.photo_url,
       streak: m.streak,

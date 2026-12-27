@@ -133,6 +133,25 @@ export function useMemberOpenInvoices(gymId: string, memberId: string | null) {
   })
 }
 
+/** Last day of the member's latest plan (also one that has not started yet). */
+export function useLastEndDate(gymId: string, memberId: string | null) {
+  return useQuery({
+    queryKey: [...gymKeys.member(gymId, memberId ?? ''), 'lastEnd'] as const,
+    enabled: !!memberId,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('memberships')
+        .select('end_date')
+        .eq('member_id', memberId as string)
+        .neq('status', 'cancelled')
+        .order('end_date', { ascending: false })
+        .limit(1)
+      if (error) throw error
+      return data[0]?.end_date ?? null
+    },
+  })
+}
+
 /** Payment screenshots are private: a short-lived signed URL to view one. */
 export function useProofUrl(gymId: string, path: string | null) {
   return useQuery({
@@ -162,6 +181,8 @@ export type CollectInput = {
   planId: string | null
   discount: number
   discountReason: string | null
+  /** Renewal only; null = continue from the old end date (the server works it out). */
+  startDate: string | null
   date: string
   note: string
   screenshot: File | null
@@ -207,6 +228,7 @@ export function useCollectPayment(gymId: string) {
         p_paid_at: paidAtFor(input.date),
         p_note: input.note.trim() || null,
         p_screenshot_url: null as string | null,
+        ...(input.startDate && { p_start_date: input.startDate }),
       }
       // No internet: keep it on the phone and send it later (§12). The client id makes the
       // replay safe even if the first attempt reached the server.

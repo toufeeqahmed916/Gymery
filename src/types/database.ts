@@ -250,6 +250,7 @@ type MemberRow = GymOwned & {
   last_checkin_at: string | null
   last_checkin_date: string | null
   streak: number
+  pay_by: string | null
   source: LeadSource | null
   referred_by: string | null
   card_token: string
@@ -355,6 +356,8 @@ export type MemberStatusRow = {
   days_left: number | null
   dues: number
   card_token: string
+  /** "I will pay on 1 Jan" */
+  pay_by: string | null
 }
 
 /** Insert shape for a gym table: server fills ids, timestamps, gym defaults. */
@@ -588,6 +591,7 @@ export type Database = {
         Returns: FreezeRow
       }
       rpc_unfreeze: { Args: { p_freeze_id: string }; Returns: Json }
+      rpc_set_pay_by: { Args: { p_member_id: string; p_date: string | null }; Returns: undefined }
       rpc_regenerate_card_token: { Args: { p_member_id: string }; Returns: string }
       rpc_generate_messages: { Args: never; Returns: number }
       rpc_link_new_member: {
@@ -639,6 +643,7 @@ export type Database = {
           p_paid_at?: string | null
           p_note?: string | null
           p_screenshot_url?: string | null
+          p_start_date?: string | null
         }
         Returns: Json
       }

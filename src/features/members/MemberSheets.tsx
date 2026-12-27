@@ -1,4 +1,5 @@
-import { addDays, format, parseISO } from 'date-fns'
+import { parseISO } from 'date-fns'
+import { CalendarClock } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -8,12 +9,11 @@ import { Field } from '@/components/ui/input'
 import { toRupees } from '@/features/app/fields'
 import { FormError } from '@/features/auth/AuthShell'
 import type { Plan } from '@/features/plans/api'
+import { nextStart, planEnd, plusDays } from '@/lib/cycle'
 import { errorMessage } from '@/lib/errors'
 import { formatDate, formatRs, todayPK } from '@/lib/format'
 import { useChangePlan, useFreeze, useRenew, type Freeze, type Membership } from './api'
 import { PlanPicker } from './components'
-
-const plusDays = (iso: string, n: number) => format(addDays(parseISO(iso), n), 'yyyy-MM-dd')
 
 function useDiscount() {
   const [discount, setDiscount] = useState('')
@@ -53,6 +53,15 @@ function PlanForm({
         value={startDate}
         onChange={(e) => setStartDate(e.target.value)}
       />
+      {plan && startDate && (
+        <p className="flex items-center gap-2 rounded-tile bg-surface-2 px-4 py-3 text-body text-ink-2">
+          <CalendarClock size={16} className="shrink-0" aria-hidden="true" />
+          {t('members.period', {
+            from: formatDate(startDate, 'd MMM'),
+            to: formatDate(planEnd(startDate, plan.duration_days)),
+          })}
+        </p>
+      )}
       <div className="grid grid-cols-2 gap-3">
         <Field
           label={`${t('members.form.discount')} (${t('common.optional')})`}
@@ -88,7 +97,7 @@ function discountError(d: ReturnType<typeof useDiscount>, plan: Plan | undefined
   return null
 }
 
-/** Next membership (unpaid invoice). Before expiry it starts the day after the current end. */
+/** Next membership (unpaid invoice). Continues from the old end date, also when late. */
 export function RenewSheet({
   gymId,
   memberId,
@@ -105,12 +114,13 @@ export function RenewSheet({
   const { t } = useTranslation()
   const renew = useRenew(gymId, memberId)
   const today = todayPK()
-  const auto = current && current.end_date >= today ? plusDays(current.end_date, 1) : today
   const [planId, setPlanId] = useState(current?.plan_id ?? plans[0]?.id ?? '')
-  const [startDate, setStartDate] = useState(auto)
+  const [typedStart, setStartDate] = useState<string | null>(null)
   const d = useDiscount()
   const [error, setError] = useState<string | null>(null)
   const plan = plans.find((p) => p.id === planId)
+  const auto = nextStart(current?.end_date ?? null, plan?.duration_days ?? 30, today)
+  const startDate = typedStart ?? auto
 
   const submit = () => {
     const e = discountError(d, plan)
@@ -147,9 +157,11 @@ export function RenewSheet({
         startDate={startDate}
         setStartDate={setStartDate}
         startHint={
-          current && current.end_date >= today
-            ? t('members.renewHint', { date: formatDate(current.end_date) })
-            : undefined
+          !current || auto === today
+            ? undefined
+            : current.end_date >= today
+              ? t('members.renewHint', { date: formatDate(current.end_date) })
+              : t('members.renewLateHint', { date: formatDate(current.end_date, 'd MMM') })
         }
         d={d}
       />

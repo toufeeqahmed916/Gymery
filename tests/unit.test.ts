@@ -4,6 +4,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { gymAccess } from '@/features/auth/access'
+import { nextStart, planEnd } from '@/lib/cycle'
 import {
   guessMapping,
   parseDate,
@@ -26,6 +27,7 @@ import {
   todayPK,
   toStoragePhonePK,
 } from '@/lib/format'
+import { isUnpaid, payPromise } from '@/features/members/late'
 import { stripTags } from '@/lib/format'
 import { renderTemplate, waLink } from '@/lib/whatsapp'
 
@@ -192,4 +194,44 @@ test('admin to-do: each gym is in one group at most', () => {
   assert.equal(kind({ setup_done: false }), 'notStarted')
   assert.equal(kind({ status: 'suspended', setup_done: false }), null)
   assert.equal(kind({ is_demo: true, subscription_end: day(-5) }), null)
+})
+
+test('late fee: "not paid" for 30 days after the plan ends, then "expired"', () => {
+  const m = (status: string, days_left: number | null) => ({ status, days_left })
+  assert.equal(isUnpaid(m('expired', -1)), true)
+  assert.equal(isUnpaid(m('expired', -30)), true)
+  assert.equal(isUnpaid(m('expired', -31)), false)
+  assert.equal(isUnpaid(m('expired', null)), false) // never had a plan
+  assert.equal(isUnpaid(m('active', 0)), false) // the last day is still paid
+  assert.equal(isUnpaid(m('frozen', -2)), false)
+})
+
+test('fee dates: Ali, 25 Dec, stays on the same date every month', () => {
+  // early, on the last day, and late all give the same next month
+  for (const today of ['2026-12-20', '2026-12-25', '2026-12-28', '2027-01-15'])
+    assert.equal(nextStart('2026-12-25', 30, today), '2026-12-26')
+  let end = '2026-12-25'
+  const ends = [1, 2, 3, 4].map(() => (end = planEnd(nextStart(end, 30, end), 30)))
+  assert.deepEqual(ends, ['2027-01-25', '2027-02-25', '2027-03-25', '2027-04-25'])
+  assert.equal(nextStart('2026-12-25', 30, '2027-01-24'), '2026-12-26') // 30 days late
+  assert.equal(nextStart('2026-12-25', 30, '2027-01-25'), '2027-01-25') // had left
+  assert.equal(nextStart('2026-12-25', 7, '2027-01-10'), '2027-01-10') // that week is over
+  assert.equal(nextStart(null, 30, '2026-12-28'), '2026-12-28')
+})
+
+test('fee dates: short months, years and day plans', () => {
+  assert.equal(planEnd('2027-01-31', 30), '2027-02-28')
+  assert.equal(planEnd('2028-01-31', 30), '2028-02-29')
+  assert.equal(planEnd('2026-12-26', 90), '2027-03-25')
+  assert.equal(planEnd('2026-12-26', 365), '2027-12-25')
+  assert.equal(planEnd('2026-12-26', 15), '2027-01-09')
+})
+
+test('pay later: shown while something is owed, missed after the day', () => {
+  const m = { status: 'expired', dues: 0, pay_by: '2027-01-01' }
+  assert.deepEqual(payPromise(m, '2027-01-01'), { date: '2027-01-01', missed: false })
+  assert.equal(payPromise(m, '2027-01-02')?.missed, true)
+  assert.equal(payPromise({ ...m, status: 'active' }, '2027-01-02'), null) // paid
+  assert.ok(payPromise({ ...m, status: 'active', dues: 500 }, '2027-01-01'))
+  assert.equal(payPromise({ ...m, pay_by: null }, '2027-01-01'), null)
 })

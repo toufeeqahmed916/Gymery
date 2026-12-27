@@ -28,24 +28,27 @@ export function MembershipCard({
 }) {
   const { t } = useTranslation()
   const ringColor =
-    status === 'expired'
+    status === 'expired' || status === 'unpaid'
       ? 'var(--danger)'
       : status === 'expiring'
         ? 'var(--warning)'
         : 'var(--accent)'
+  const late = status === 'unpaid'
   return (
     <div className={cn('rounded-card bg-surface p-5 shadow-card', className)}>
       <div className="flex items-center gap-4">
         <ProgressRing
-          value={Math.max(daysLeft, 0) / totalDays}
+          value={late ? 1 : Math.max(daysLeft, 0) / totalDays}
           size={84}
           stroke={7}
           color={ringColor}
         >
           <div className="text-center leading-none">
-            <p className="font-brand text-h1 font-bold text-ink num">{Math.max(daysLeft, 0)}</p>
+            <p className="font-brand text-h1 font-bold text-ink num">
+              {late ? -daysLeft : Math.max(daysLeft, 0)}
+            </p>
             <p className="mt-0.5 text-[10px] font-semibold text-ink-3 uppercase">
-              {t('membership.daysLeftShort')}
+              {t(late ? 'membership.daysLateShort' : 'membership.daysLeftShort')}
             </p>
           </div>
         </ProgressRing>
@@ -58,7 +61,9 @@ export function MembershipCard({
             {planName}
           </p>
           <p className="text-caption text-ink-2">
-            {t('membership.validTill', { date: formatDate(endDate, 'd MMM yyyy') })}
+            {t(late ? 'membership.endedOn' : 'membership.validTill', {
+              date: formatDate(endDate, 'd MMM yyyy'),
+            })}
           </p>
           <StatusBadge status={status} className="mt-1" />
         </div>

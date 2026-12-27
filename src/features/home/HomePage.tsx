@@ -1,8 +1,10 @@
 import { getDaysInMonth, parseISO } from 'date-fns'
 import {
   Bell,
+  CalendarCheck,
   CalendarClock,
   ChevronRight,
+  CircleAlert,
   Clock3,
   MessageCircle,
   ScanLine,
@@ -25,6 +27,7 @@ import { useOwnerGym } from '@/features/app/owner'
 import { useDayCheckins } from '@/features/attendance/api'
 import { useMessageQueue, summarize } from '@/features/messages/api'
 import { useMembers, usePhotoUrls } from '@/features/members/api'
+import { matchesFilter } from '@/features/members/lib'
 import { PaymentDetailSheet } from '@/features/payments/PaymentDetailSheet'
 import { cn } from '@/lib/cn'
 import {
@@ -55,6 +58,11 @@ export default function HomePage() {
   const [openPayment, setOpenPayment] = useState<string | null>(null)
 
   const byId = useMemo(() => new Map((members.data ?? []).map((m) => [m.id, m])), [members.data])
+  const unpaid = members.data?.filter((m) => matchesFilter(m, 'unpaid')).length
+  // Said "I will pay on …" and that day is here (or gone)
+  const promisedNow = members.data?.filter(
+    (m) => matchesFilter(m, 'promised') && !!m.pay_by && m.pay_by <= today,
+  ).length
   const queue = summarize(messages.data, today)
   const d = dash.data
 
@@ -162,6 +170,22 @@ export default function HomePage() {
           highlight={!!d?.due_today}
           onClick={go('/app/members?filter=dues')}
         />
+        <TodayRow
+          icon={CircleAlert}
+          label={t('home.unpaid')}
+          value={count(unpaid)}
+          highlight={!!unpaid}
+          onClick={go('/app/members?filter=unpaid')}
+        />
+        {!!promisedNow && (
+          <TodayRow
+            icon={CalendarCheck}
+            label={t('home.promised')}
+            value={count(promisedNow)}
+            highlight
+            onClick={go('/app/members?filter=promised')}
+          />
+        )}
         <TodayRow
           icon={CalendarClock}
           label={t('home.expiringInDays', { count: settings.expiring_days })}

@@ -16,6 +16,8 @@ export type Status =
   | 'active'
   | 'expiring'
   | 'expired'
+  /** Plan ended recently and the next fee has not come in */
+  | 'unpaid'
   | 'frozen'
   | 'paid'
   | 'partial'
@@ -35,6 +37,7 @@ const config: Record<Status, { tone: Tone; icon: LucideIcon }> = {
   partial: { tone: 'warning', icon: CircleDashed },
   pending: { tone: 'neutral', icon: Clock3 },
   expired: { tone: 'danger', icon: CircleAlert },
+  unpaid: { tone: 'danger', icon: CircleAlert },
   overdue: { tone: 'danger', icon: CircleAlert },
   inactive: { tone: 'danger', icon: MoonStar },
   frozen: { tone: 'info', icon: Snowflake },

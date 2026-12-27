@@ -1,13 +1,17 @@
 import type { Status } from '@/components/shared/StatusBadge'
 import { APP_URL } from '@/lib/env'
+import { todayPK } from '@/lib/format'
 import { renderTemplate, type TemplateVars } from '@/lib/whatsapp'
 import type { Tables } from '@/types/database'
 import type { MemberListRow } from './api'
+import { isUnpaid, payPromise } from './late'
 
 export const MEMBER_FILTERS = [
   'all',
   'active',
   'expiring',
+  'unpaid',
+  'promised',
   'expired',
   'frozen',
   'dues',
@@ -27,6 +31,12 @@ export function matchesFilter(m: MemberListRow, f: MemberFilter): boolean {
       return true
     case 'active':
       return m.status === 'active' || m.status === 'expiring'
+    case 'unpaid':
+      return isUnpaid(m)
+    case 'expired':
+      return m.status === 'expired' && !isUnpaid(m)
+    case 'promised':
+      return payPromise(m, todayPK()) !== null
     case 'dues':
       return m.dues > 0
     case 'inactive':
@@ -61,9 +71,9 @@ export function sortMembers(list: MemberListRow[], sort: MemberSort): MemberList
 }
 
 /** Status shown on a member row / profile (icon + text, never colour alone). */
-export function memberBadge(m: Pick<MemberListRow, 'status' | 'active' | 'is_inactive'>): Status {
+export function memberBadge(m: Pick<MemberListRow, 'status' | 'active' | 'days_left'>): Status {
   if (!m.active) return 'inactive'
-  return m.status
+  return isUnpaid(m) ? 'unpaid' : m.status
 }
 
 export const cardLink = (token: string) => `${APP_URL}/m/${token}`

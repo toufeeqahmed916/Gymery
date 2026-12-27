@@ -15,6 +15,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { PGlite } from '@electric-sql/pglite'
 import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto'
+import { nextStart, planEnd } from '../src/lib/cycle.js'
 
 const MIGRATIONS = join(process.cwd(), 'supabase', 'migrations')
 
@@ -236,7 +237,7 @@ async function main() {
 
   console.log('Memberships & payments')
   let invoiceA = ''
-  await test('rpc_add_membership creates membership + invoice (end = start + 30 - 1)', async () => {
+  await test('rpc_add_membership creates membership + invoice (1 calendar month)', async () => {
     const r = await as('authenticated', ownerA, () =>
       one<{ r: { invoice_id: string; start_date: string; end_date: string } }>(
         `select public.rpc_add_membership($1, $2) r`,
@@ -244,8 +245,7 @@ async function main() {
       ),
     )
     invoiceA = r.r.invoice_id
-    const days = (Date.parse(r.r.end_date) - Date.parse(r.r.start_date)) / 86400000
-    assert.equal(days, 29)
+    assert.equal(r.r.end_date, planEnd(r.r.start_date, 30))
     const inv = await one<{ balance: string; status: string }>(
       `select balance, status from public.invoices where id = $1`,
       [invoiceA],
@@ -1121,6 +1121,10 @@ async function main() {
       ]),
     )
     await db.query(
+      `update public.memberships set end_date = public.today_pk() + 3 where member_id = $1`,
+      [m.id],
+    )
+    await db.query(
       `update public.message_templates set body = body || ' {card_link}'
         where gym_id = $1 and key = 'birthday' and language = 'en'`,
       [gymB],
@@ -1601,7 +1605,8 @@ async function main() {
         ...['rpc_add_membership', 'rpc_cancel_addon', 'rpc_change_plan', 'rpc_checkin'],
         ...['rpc_collect_payment', 'rpc_freeze', 'rpc_generate_messages', 'rpc_import_members'],
         ...['rpc_link_new_member', 'rpc_password_changed', 'rpc_regenerate_card_token'],
-        ...['rpc_sell_addon', 'rpc_sell_pt', 'rpc_unfreeze', 'rpc_void_payment'],
+        ...['rpc_sell_addon', 'rpc_sell_pt', 'rpc_set_pay_by', 'rpc_unfreeze'],
+        ...['rpc_void_payment'],
       ],
       'a new one must be reviewed, then added here',
     )
@@ -1723,6 +1728,195 @@ async function main() {
       `alter table public.gyms add constraint gyms_settings_valid check (public.valid_gym_settings(settings))`,
     )
   })
+
+  await test('fee dates: the database and the app count the same', async () => {
+    const starts = ['2026-12-26', '2027-01-29', '2027-01-30', '2027-01-31', '2027-02-28']
+    starts.push('2028-01-31', '2027-03-31', '2027-02-01', '2027-08-15')
+    for (const start of starts)
+      for (const days of [1, 7, 15, 30, 45, 60, 90, 180, 360, 365, 730]) {
+        const r = await one<{ e: string }>(`select public.plan_end($1, $2)::text e`, [start, days])
+        assert.equal(r.e, planEnd(start, days), `${start} + ${days}`)
+      }
+    for (const end of ['2026-12-25', '2026-12-31', '2027-01-20', '2026-11-20', null])
+      for (const today of ['2026-12-20', '2026-12-25', '2026-12-26', '2027-01-24', '2027-01-25'])
+        for (const days of [7, 30, 365]) {
+          const r = await one<{ s: string }>(`select public.next_cycle_start($1, $2, $3)::text s`, [
+            end,
+            days,
+            today,
+          ])
+          assert.equal(r.s, nextStart(end, days, today), `${end} ${today} ${days}`)
+        }
+  })
+
+  // ---------------- real life, day by day (the test sets "today")
+  const real = await one<{ d: string }>(
+    `select pg_get_functiondef('public.today_pk(text)'::regprocedure) d`,
+  )
+  await db.exec(`create or replace function public.today_pk(p_tz text default 'Asia/Karachi')
+    returns date language sql stable set search_path = '' as
+    $$ select coalesce(nullif(current_setting('test.today', true), '')::date, (now() at time zone p_tz)::date) $$`)
+  const day = (d: string) => db.query(`select set_config('test.today', $1, false)`, [d])
+  const desk = <T>(sql: string, args: unknown[]) =>
+    as('authenticated', ownerA, () => one<{ r: T }>(sql, args)).then((x) => x.r)
+  /** A member whose monthly plan ends on the given day (nothing owed). */
+  const memberEnding = async (name: string, end: string) => {
+    const { id } = await one<{ id: string }>(
+      `insert into public.members (gym_id, full_name, phone, join_date, created_at)
+        values ($1, $2, '+923001112233', '2026-11-26', '2026-11-26') returning id`,
+      [gymA, name],
+    )
+    await db.query(
+      `insert into public.memberships (gym_id, member_id, plan_id, start_date, end_date, price)
+        values ($1, $2, $3, $4::date - 29, $4, 3000)`,
+      [gymA, id, monthlyA, end],
+    )
+    return id
+  }
+  const paidUntil = await one<{ subscription_end: string }>(
+    `select subscription_end::text from public.gyms where id = $1`,
+    [gymA],
+  )
+  const subscription = (d: string) =>
+    db.query(`update public.gyms set subscription_end = $1 where id = $2`, [d, gymA])
+  await subscription('2028-01-01')
+  type Scan = { result: string; warning: string | null; member: { pay_by: string | null } }
+  const scan = (id: string, date: string) =>
+    desk<Scan>(`select public.rpc_checkin(p_member_id => $1, p_checked_at => $2) r`, [
+      id,
+      `${date}T06:30:00Z`,
+    ])
+  const promise = (id: string, date: string | null) =>
+    as('authenticated', ownerA, () => rows(`select public.rpc_set_pay_by($1, $2)`, [id, date]))
+  const pay = (id: string, amount: number, start: string | null = null) =>
+    desk<{ paid_membership: { start_date: string; end_date: string } }>(
+      `select public.rpc_collect_payment(gen_random_uuid(), $1, $2, 'cash', null, $3, p_start_date => $4) r`,
+      [id, amount, monthlyA, start],
+    ).then((r) => [r.paid_membership.start_date, r.paid_membership.end_date])
+  const messages = async (id: string) => {
+    await db.query(`select public.generate_message_queue($1)`, [gymA])
+    const list = await rows<{ reason: string }>(
+      `select reason::text from public.message_queue
+        where member_id = $1 and due_date = public.today_pk('Asia/Karachi') and status = 'pending'
+        order by 1`,
+      [id],
+    )
+    return list.map((m) => m.reason)
+  }
+
+  await test('Ali: ended 25 Dec, promises 1 Jan, trains, pays → 26 Dec to 25 Jan', async () => {
+    const ali = await memberEnding('Ali', '2026-12-25')
+    await day('2026-12-26')
+    assert.deepEqual(await messages(ali), ['overdue'])
+    assert.equal((await scan(ali, '2026-12-26')).result, 'expired')
+    await promise(ali, '2027-01-01')
+    assert.deepEqual(await messages(ali), [], 'the waiting reminder is taken back')
+    for (const d of ['2026-12-26', '2026-12-27', '2026-12-28', '2027-01-01']) {
+      await day(d)
+      const r = await scan(ali, d)
+      assert.deepEqual(
+        [r.result, r.warning, r.member.pay_by],
+        ['checked_in', 'promised', '2027-01-01'],
+      )
+      assert.deepEqual(await messages(ali), d === '2027-01-01' ? ['overdue'] : [], d)
+    }
+    await day('2027-01-02')
+    assert.equal((await scan(ali, '2027-01-02')).result, 'expired', 'promise missed')
+    await day('2027-01-03')
+    assert.deepEqual(await messages(ali), ['overdue'], 'reminded again')
+    assert.deepEqual(await pay(ali, 3000), ['2026-12-26', '2027-01-25'])
+    const after = await one(
+      `select pay_by, status::text, end_date::text from public.v_member_status where id = $1`,
+      [ali],
+    )
+    assert.deepEqual(after, { pay_by: null, status: 'active', end_date: '2027-01-25' })
+    assert.deepEqual(await messages(ali), [], 'paid: no reminder left')
+    assert.equal((await scan(ali, '2027-01-03')).warning, null)
+  })
+
+  await test('the date stays the same: early, on the day, late, and month after month', async () => {
+    for (const [today, start] of [
+      ['2026-12-20', '2026-12-26'],
+      ['2026-12-25', '2026-12-26'],
+      ['2026-12-26', '2026-12-26'],
+      ['2027-01-15', '2026-12-26'],
+    ] as const) {
+      const id = await memberEnding(`Paid ${today}`, '2026-12-25')
+      await day(today)
+      assert.deepEqual(await pay(id, 3000), [start, '2027-01-25'], today)
+      assert.deepEqual(await pay(id, 3000), ['2027-01-26', '2027-02-25'], 'and the next month')
+    }
+  })
+
+  await test('did not come / left: owner starts today, and after 30 days it is automatic', async () => {
+    const zara = await memberEnding('Zara', '2026-12-25')
+    await day('2027-01-05')
+    assert.deepEqual(await pay(zara, 3000, '2027-01-05'), ['2027-01-05', '2027-02-04'])
+    const bilal = await memberEnding('Bilal', '2026-12-25')
+    await day('2027-02-10')
+    assert.deepEqual(await pay(bilal, 3000), ['2027-02-10', '2027-03-09'])
+  })
+
+  await test('part payment: plan is on, the rest can be promised too', async () => {
+    const hamza = await memberEnding('Hamza', '2026-12-25')
+    await day('2027-01-01')
+    assert.deepEqual(await pay(hamza, 1000), ['2026-12-26', '2027-01-25'])
+    await promise(hamza, '2027-01-09')
+    assert.equal((await scan(hamza, '2027-01-01')).result, 'checked_in')
+    await day('2027-01-02') // 7 days after the due date, but promised for the 9th
+    assert.deepEqual(await messages(hamza), [])
+    await day('2027-01-09')
+    assert.deepEqual(await messages(hamza), ['due_fee'])
+    await desk(`select public.rpc_collect_payment(gen_random_uuid(), $1, 50, 'cash') r`, [hamza])
+    const still = `select pay_by::text from public.members where id = $1`
+    assert.equal((await one<{ pay_by: string }>(still, [hamza])).pay_by, '2027-01-09')
+    const inv = await one<{ id: string }>(
+      `select id from public.invoices where member_id = $1 and balance > 0`,
+      [hamza],
+    )
+    await desk(`select public.rpc_collect_payment(gen_random_uuid(), $1, 2000, 'cash', $2) r`, [
+      ...[hamza, inv.id],
+    ])
+    assert.equal((await one<{ pay_by: null }>(still, [hamza])).pay_by, null)
+    assert.deepEqual(await messages(hamza), [])
+  })
+
+  await test('no promise: reminders 1, 3 and 7 days late, then win-back on day 15', async () => {
+    const omar = await memberEnding('Omar', '2026-12-25')
+    const got: Record<string, string[]> = {}
+    for (let n = 26; n <= 42; n++) {
+      const d = new Date(Date.UTC(2026, 11, n)).toISOString().slice(0, 10)
+      await day(d)
+      const m = await messages(omar)
+      if (m.length) got[d] = m
+    }
+    assert.deepEqual(got, {
+      '2026-12-26': ['overdue'],
+      '2026-12-28': ['overdue'],
+      '2027-01-01': ['overdue'],
+      '2027-01-09': ['win_back'],
+    })
+  })
+
+  await test('promise rules: within a month, own members only, can be removed', async () => {
+    const sara = await memberEnding('Sara', '2026-12-25')
+    await day('2026-12-28')
+    await as('authenticated', ownerA, async () => {
+      await fails(`select public.rpc_set_pay_by($1, '2026-12-27')`, [sara], /invalid_pay_by/)
+      await fails(`select public.rpc_set_pay_by($1, '2027-02-20')`, [sara], /invalid_pay_by/)
+    })
+    await as('authenticated', ownerB, () =>
+      fails(`select public.rpc_set_pay_by($1, '2026-12-29')`, [sara], /member_not_found/),
+    )
+    await promise(sara, '2026-12-29')
+    assert.equal((await scan(sara, '2026-12-28')).result, 'checked_in')
+    await promise(sara, null)
+    await day('2026-12-29')
+    assert.equal((await scan(sara, '2026-12-29')).result, 'expired')
+  })
+  await day('')
+  await subscription(paidUntil.subscription_end)
+  await db.exec(real.d)
 
   await test('demo gym is read-only', async () => {
     const demo = await one<{ id: string; owner_id: string }>(

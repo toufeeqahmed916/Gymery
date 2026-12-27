@@ -26,11 +26,13 @@ export type CheckinMember = {
   status: MemberStatus
   plan_name: string | null
   end_date: string | null
+  pay_by: string | null
 }
 
 export type CheckinOutcome = {
   result: 'checked_in' | 'already' | 'expired' | 'frozen' | 'not_found'
-  warning?: 'expired' | 'frozen' | null
+  /** promised = plan ended, but the member said when they will pay */
+  warning?: 'expired' | 'frozen' | 'promised' | null
   member?: CheckinMember
   checked_at?: string
   streak?: number
@@ -57,6 +59,7 @@ function toCheckinMember(m: CachedMember): CheckinMember {
     status: m.status,
     plan_name: m.plan_name,
     end_date: m.end_date,
+    pay_by: m.pay_by ?? null,
   }
 }
 
@@ -89,7 +92,8 @@ async function offlineCheckin(target: CheckinTarget, o: CheckinOptions): Promise
 
   const expired = !m.end_date || m.end_date < today
   const problem = m.status === 'frozen' ? 'frozen' : expired ? 'expired' : null
-  if (problem && o.settings.block_expired_checkin && !o.allowExpired) {
+  const promised = problem === 'expired' && !!m.pay_by && m.pay_by >= today
+  if (problem && !promised && o.settings.block_expired_checkin && !o.allowExpired) {
     return { result: problem, member }
   }
 
@@ -109,7 +113,13 @@ async function offlineCheckin(target: CheckinTarget, o: CheckinOptions): Promise
     },
   })
   await markCachedCheckin(o.gymId, m.id, at)
-  return { result: 'checked_in', warning: problem, member, checked_at: at, offline: true }
+  return {
+    result: 'checked_in',
+    warning: promised ? 'promised' : problem,
+    member,
+    checked_at: at,
+    offline: true,
+  }
 }
 
 export function useCheckin(gymId: string, settings: GymSettings) {

@@ -37,6 +37,8 @@ export type CachedMember = {
   phone: string | null
   status: MemberStatus
   end_date: string | null
+  /** "Will pay on" date; missing in copies saved before it existed */
+  pay_by?: string | null
   plan_name: string | null
   photo_url: string | null
   streak: number

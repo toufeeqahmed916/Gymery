@@ -279,6 +279,25 @@ export function useSetMemberActive(gymId: string, memberId: string) {
   })
 }
 
+/** "I will pay on 1 Jan" (null removes it). */
+export function useSetPayBy(gymId: string, memberId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (date: string | null) => {
+      const { error } = await supabase.rpc('rpc_set_pay_by', {
+        p_member_id: memberId,
+        p_date: date,
+      })
+      if (error) throw error
+    },
+    onSuccess: () =>
+      Promise.all([
+        invalidateMember(qc, gymId, memberId),
+        qc.invalidateQueries({ queryKey: [...gymKeys.all(gymId), 'messages'] }),
+      ]),
+  })
+}
+
 export function useRegenerateCardToken(gymId: string, memberId: string) {
   const qc = useQueryClient()
   return useMutation({
