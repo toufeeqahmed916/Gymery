@@ -91,7 +91,7 @@ Same stack as Estatery/Hostelry. Do not add paid services.
 
 ### Supabase free plan rules
 - Daily gym use keeps the project active; it pauses after ~1 week of no activity.
-- **No automatic backups on free plan** → provide `scripts/backup.ts` (or a documented `supabase db dump` command) (no per-gym export in the admin panel: owners export their own data). Founder runs it weekly.
+- **No automatic backups on free plan** → provide `scripts/backup.ts` (tables, login emails and storage files) (no per-gym export in the admin panel: owners export their own data). Founder runs it weekly.
 - Keep storage small: compress images client-side (max 1280px, WebP/JPEG ~0.75) before upload. Logos ≤ 200 KB, member photos ≤ 150 KB, payment screenshots ≤ 300 KB.
 
 ---
@@ -105,12 +105,11 @@ gymery/
 ├─ public/                     # icons, manifest images, og image
 ├─ supabase/
 │  ├─ migrations/              # SQL: tables, enums, RLS, functions, cron
-│  ├─ functions/               # Edge Functions (Deno)
+│  └─ functions/               # Edge Functions (Deno)
 │  │  ├─ admin-create-gym/
 │  │  ├─ admin-reset-password/
 │  │  ├─ member-card/          # public, token → member card data
 │  │  └─ _shared/
-│  └─ seed.sql                 # demo gym data
 ├─ src/
 │  ├─ main.tsx, App.tsx, router.tsx
 │  ├─ lib/                     # supabase client, cn, format (money/date), whatsapp, qr, receipts, i18n
@@ -441,7 +440,7 @@ Core tables:
 - `gyms.fee_amount`, `gyms.fee_months` = the deal (months null = one-time, stored with `subscription_end` 2099-12-31 = lifetime). `plan_tier` is no longer used in the app
 - Platform: `client_requests` (waiting clients, super admin only; the `gym_from_request` trigger turns one into "approved" + first payment when its gym is created), `platform_payments` (gym_id, amount, method, period_from, period_to, note), `admin_actions` (super admin activity)
 
-**Views / RPCs:** `v_member_status`, `v_dues`, `v_today_dashboard(gym_id)`, `rpc_collect_payment(...)` (one transaction: payment + receipt number + invoice balance + membership extension), `rpc_checkin(member_code)`, `rpc_freeze`, `rpc_unfreeze`, `rpc_regenerate_card_token(member_id)`, **`get_member_card(token)`** (security definer, executable only by `service_role`, returns only the safe fields listed in §7.4).
+**Views / RPCs:** `v_member_status`, `v_today_dashboard(gym_id)`, `rpc_collect_payment(...)` (one transaction: payment + receipt number + invoice balance + membership extension), `rpc_checkin(member_code)`, `rpc_freeze`, `rpc_unfreeze`, `rpc_regenerate_card_token(member_id)`, **`get_member_card(token)`** (security definer, executable only by `service_role`, returns only the safe fields listed in §7.4).
 
 **RLS (must):**
 - Helper `my_gym_id()` (security definer): returns `gyms.id` where `owner_id = auth.uid()`.
@@ -500,7 +499,7 @@ Core tables:
 
 **Phase 0 — Foundation**
 1. Vite + React + TS + Tailwind + shadcn/ui; fonts; design tokens (light/dark); i18n EN/UR with RTL; PWA.
-2. Build the component kit from §6.4 on a `/dev/ui` page first, matching `docs/design-refs/ref-1` closely. Get approval of the look before screens.
+2. Build the component kit from §6.4 on a `/dev/ui` page first (page removed after approval), matching `docs/design-refs/ref-1` closely. Get approval of the look before screens.
 3. Supabase project, migrations for core tables, RLS helpers, storage buckets, seed demo gym.
 
 **Phase 1 — MVP (replace the register)** — acceptance: the owner (or whoever sits at the desk on the owner login) can run a full day without paper, and members receive their card link.

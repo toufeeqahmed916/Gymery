@@ -205,11 +205,6 @@ const routes: RouteObject[] = [
     ],
   },
 
-  // ---- development
-  {
-    path: '/dev/ui',
-    lazy: () => import('@/features/dev/UiKitPage').then((m) => ({ Component: m.default })),
-  },
   {
     path: '*',
     lazy: () => import('@/components/shared/NotFoundPage').then((m) => ({ Component: m.default })),

@@ -1748,6 +1748,13 @@ async function main() {
     await db.query(`select public.generate_all_message_queues()`)
   })
 
+  await test('cleanup: the unused view and the spare index are gone', async () => {
+    const r = await one<{ view: string | null; idx: string | null }>(
+      `select to_regclass('public.v_dues')::text as view, to_regclass('public.trainers_gym_id_idx')::text as idx`,
+    )
+    assert.deepEqual(r, { view: null, idx: null })
+  })
+
   await test('daily jobs run cleanly', async () => {
     await db.query(`select public.mark_overdue_invoices()`)
     await db.query(`select public.refresh_all_member_statuses()`)

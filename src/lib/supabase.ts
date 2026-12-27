@@ -17,6 +17,3 @@ export const supabase = createClient<Database>(url, anonKey, {
   // TanStack Query already retries; doubling up would keep offline pages loading for 7 s.
   db: { retry: false },
 })
-
-/** Edge Function base URL (`/functions/v1/<name>`). */
-export const FUNCTIONS_URL = `${url}/functions/v1`

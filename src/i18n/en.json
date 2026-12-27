@@ -1,6 +1,5 @@
 {
   "app": {
-    "name": "Gymery",
     "tagline": "Run your gym with ease",
     "pitch": "Your gym's fees, members and growth on one phone, in Urdu and English, with WhatsApp reminders in one tap.",
     "poweredBy": "Powered by Gymery",
@@ -27,7 +26,6 @@
     "whatsapp": "WhatsApp",
     "save": "Save",
     "cancel": "Cancel",
-    "disabled": "Disabled",
     "call": "Call",
     "copy": "Copy",
     "copied": "Copied",
@@ -39,7 +37,6 @@
     "retry": "Try again",
     "search": "Search",
     "next": "Next",
-    "previous": "Previous",
     "edit": "Edit",
     "yes": "Yes"
   },
@@ -54,9 +51,6 @@
     "members": "Members",
     "insights": "Insights",
     "more": "More",
-    "payments": "Payments",
-    "attendance": "Attendance",
-    "messages": "Messages",
     "settings": "Settings"
   },
   "actions": {
@@ -89,12 +83,9 @@
     "pending": "Pending",
     "today": "Today",
     "feesDueToday": "Fees due today",
-    "expiringIn7": "Expiring in 7 days",
-    "inactive7": "Inactive 7+ days",
     "newLeads": "New leads",
     "trialsEnding": "Trials ending",
     "latestPayments": "Latest payments",
-    "vsYesterday": "{{value}} vs yesterday",
     "members": "{{count}} members",
     "messagesRow": "Today's messages",
     "messagesProgress": "{{sent}} of {{total}} sent",
@@ -113,12 +104,10 @@
   },
   "insights": {
     "title": "Insights",
-    "subtitle": "Collections and member health",
     "month": "Month",
     "quarter": "Quarter",
     "year": "Year",
     "collectedSoFar": "Collected so far",
-    "vsLast": "{{value}} vs last month",
     "collectionTrend": "Collection trend",
     "revenueByPlan": "Revenue by plan",
     "memberStatus": "Member status",
@@ -127,7 +116,6 @@
     "renewalRate": "Renewal rate",
     "profit": "Profit",
     "expenses": "Expenses",
-    "ofTarget": "{{percent}}% of target",
     "export": "Export",
     "noCompare": "Nothing to compare yet",
     "vsPrevious": "{{value}} vs previous period",
@@ -153,9 +141,6 @@
   "members": {
     "title": "Members",
     "filter": "Filter members",
-    "all": "All",
-    "pendingDues": "Pending dues",
-    "dues": "Dues {{amount}}",
     "count_one": "{{count}} member",
     "count_other": "{{count}} members",
     "shown_one": "{{count}} shown",
@@ -300,11 +285,6 @@
     "referralReward": "Referral reward: {{reward}}"
   },
   "plans": {
-    "monthly": "Monthly",
-    "quarterly": "Quarterly",
-    "annual": "Annual",
-    "pt": "Personal training",
-    "cardio": "Cardio only",
     "title": "Plans",
     "subtitle": "Membership plans, fees and add-ons",
     "add": "Add plan",
@@ -364,25 +344,15 @@
     "renew": "Renew",
     "freeze": "Freeze"
   },
-  "progress": {
-    "percent": "{{percent}}% progress",
-    "sessions": "{{used}} of {{total}} sessions",
-    "ptPackage": "PT · 12 sessions",
-    "duesPlan": "Quarterly · partial payment",
-    "paidOf": "of {{amount}}"
-  },
   "fee": {
     "title": "Collect fee",
     "enterAmount": "Enter amount",
     "forMember": "{{plan}} · {{name}}",
     "method": "Payment method",
     "date": "Date",
-    "today": "Today, {{date}}",
-    "receiptNo": "Receipt no.",
     "note": "Note",
     "notePlaceholder": "Add a note (optional)",
     "attach": "Attach screenshot",
-    "attachHint": "Photo of JazzCash / bank transfer",
     "save": "Save fee · {{amount}}",
     "methods": {
       "cash": "Cash",
@@ -404,9 +374,6 @@
     "addFirst": "Add first member"
   },
   "card": {
-    "member": "Member card",
-    "scanAtDesk": "Show this QR at the desk",
-    "gymTimings": "Open 6:00 AM – 11:00 PM",
     "memberCode": "Member code {{code}}",
     "expiredOn": "Expired on {{date}}",
     "noPlan": "No active plan. Please ask at the desk.",
@@ -469,29 +436,6 @@
     "sat": "S",
     "sun": "S"
   },
-  "dev": {
-    "title": "Component kit",
-    "subtitle": "Phase 1 · Deep plum design system",
-    "sections": {
-      "home": "Home",
-      "buttons": "Buttons",
-      "status": "Status",
-      "tiles": "Stat tiles",
-      "insights": "Insights",
-      "members": "Members",
-      "membership": "Membership & progress",
-      "fee": "Collect fee",
-      "empty": "Empty state & WhatsApp",
-      "memberCard": "Member card (dark)",
-      "desktop": "Desktop sidebar",
-      "palette": "Palette"
-    },
-    "primary": "Primary",
-    "secondary": "Secondary",
-    "onHero": "On plum",
-    "ghost": "Text button",
-    "sampleWa": "Assalam o Alaikum, your membership ends soon."
-  },
   "notFound": {
     "title": "Page not found",
     "body": "This page does not exist."
@@ -541,7 +485,6 @@
     "forgot": "Forgot?",
     "signIn": "Sign in",
     "signingIn": "Signing in…",
-    "welcome": "Welcome back",
     "newOwnerTitle": "New gym owner?",
     "newOwnerBody": "See what Gymery can do for your gym",
     "getAccess": "Get access",
@@ -627,27 +570,12 @@
     "waMessage": "Assalam o Alaikum, I want to renew Gymery for {{gym}}.",
     "demo": "This is a demo gym. Look around freely; nothing can be changed here."
   },
-  "owner": {
-    "readyTitle": "{{gym}} is ready",
-    "readyBody": "Your account works. Members, fees and check-in screens are being added next.",
-    "setupTitle": "Let's set up {{gym}}",
-    "setupBody": "The setup wizard (import members, plans, payment accounts) is coming next."
-  },
   "admin": {
     "title": "Admin",
-    "nav": "Admin navigation",
     "dashboard": "Dashboard",
-    "gyms": "Gyms",
     "searchGyms": "Search gym, owner, city",
     "stats": {
-      "active": "Active gyms",
-      "mrr": "MRR",
-      "income": "Collected this month",
-      "expiring": "Renewals due (7 days)",
-      "readOnly": "Read-only",
-      "suspended": "Suspended",
-      "members": "Members on Gymery",
-      "ofTotal": "of {{count}} gyms"
+      "income": "Collected this month"
     },
     "filters": {
       "label": "Filter gyms",
@@ -669,10 +597,7 @@
     "members_other": "{{count}} members",
     "endsOn": "Ends {{date}}",
     "endedOn": "Ended {{date}}",
-    "lastActive": "Last active {{date}}",
     "neverActive": "Not signed in yet",
-    "lastPaid": "Last paid {{amount}} on {{date}}",
-    "unpaid": "No payment recorded",
     "empty": "No gyms yet",
     "emptyBody": "Add a client and approve after they pay.",
     "noMatch": "No gyms match this search.",
@@ -680,7 +605,6 @@
       "gymSection": "Gym",
       "ownerSection": "Owner login",
       "gymName": "Gym name",
-      "logo": "Logo",
       "logoHint": "PNG or JPG. Made smaller automatically.",
       "chooseLogo": "Choose logo",
       "changeLogo": "Change logo",
@@ -731,8 +655,6 @@
       "resetConfirm": "Create a new temporary password for {{email}}? The current password stops working.",
       "mustChange": "Has not changed the temporary password yet",
       "setupPending": "Setup not finished",
-      "createdOn": "Created {{date}}",
-      "receiptPrefix": "Receipt prefix",
       "notFound": "Gym not found",
       "createdLabel": "Created",
       "lastActiveLabel": "Last active",
@@ -1049,11 +971,9 @@
     "digitsLabel": "Last 4 digits of phone",
     "digitsHint": "Type 4 digits, then tap the member",
     "noMatch": "No member with a phone ending in {{digits}}",
-    "noCache": "Open the Members list once while online so check-in can work offline.",
     "checkedIn": "Checked in",
     "already": "Already checked in today",
     "alreadyAt": "Checked in at {{time}}",
-    "at": "{{time}}",
     "streak_one": "{{count}}-day streak",
     "streak_other": "{{count}}-day streak",
     "expired": "Membership expired",
@@ -1101,7 +1021,6 @@
     "title": "Member QR cards",
     "body": "Each member shows this QR at the desk to check in. Share it on WhatsApp or print an A4 sheet.",
     "searchPlaceholder": "Search by name, phone or code",
-    "pdf": "A4 sheet (PDF)",
     "pdfCount_one": "A4 sheet · {{count}} card",
     "pdfCount_other": "A4 sheet · {{count}} cards",
     "making": "Making…",
@@ -1487,5 +1406,8 @@
     "removeTitle": "Remove this add-on?",
     "removeBody": "“{{name}}” will be taken off this member’s dues. Nothing was paid for it yet.",
     "removed": "Add-on removed"
+  },
+  "progress": {
+    "sessions": "{{used}} of {{total}} sessions"
   }
 }

@@ -37,10 +37,16 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
-        // Optional jsPDF parts the app never uses, and font subsets nobody here needs
-        globIgnores: ['**/{html2canvas,purify.es,index.es}-*.js', '**/*vietnamese*'],
+        // Not downloaded up front: Excel and PDF tools (fetched when first used, then kept,
+        // see below), optional jsPDF parts the app never uses, and font subsets nobody needs
+        globIgnores: ['**/{xlsx,jspdf*,html2canvas,purify.es,index.es}-*.js', '**/*vietnamese*'],
         navigateFallback: '/index.html',
         runtimeCaching: [
+          {
+            urlPattern: /\/assets\/(xlsx|jspdf)[^/]*\.js$/,
+            handler: 'CacheFirst',
+            options: { cacheName: 'export-tools', expiration: { maxEntries: 4 } },
+          },
           {
             // Gym logos are public files: keep them for offline use
             urlPattern: /\/storage\/v1\/object\/public\/logos\//,

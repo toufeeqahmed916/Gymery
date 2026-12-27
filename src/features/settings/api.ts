@@ -5,7 +5,7 @@ import { refreshAuthState, type Gym } from '@/features/auth/session'
 import { formatDate, formatTime } from '@/lib/format'
 import { compressImage } from '@/lib/image'
 import { supabase } from '@/lib/supabase'
-import type { Database, Json, Tables } from '@/types/database'
+import type { Database, Json } from '@/types/database'
 
 type GymUpdate = Database['public']['Tables']['gyms']['Update']
 
@@ -54,8 +54,6 @@ export function useUploadLogo(gymId: string) {
     },
   })
 }
-
-export type Template = Tables<'message_templates'>
 
 /** Saves one template body; creates it if this gym never had that key/language. */
 export function useSaveTemplate(gymId: string) {

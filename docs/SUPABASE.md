@@ -53,9 +53,8 @@ npm run db:types
 `db:types` writes `src/types/database.ts`.
 
 **No CLI?** Open **SQL Editor** and run each file of `supabase/migrations/` in
-order (0100 → 1200 …), one at a time. Do not run `seed.sql` on the hosted project
-(it is for a local Docker stack only). New phases add new files: run only the new
-ones, never a file again.
+order (0100 → 1200 …), one at a time. New phases add new files:
+run only the new ones, never a file again.
 
 `pg_cron` is enabled by migration `0600`. If it fails, enable it in
 **Database → Extensions → pg_cron** and run that file again.
@@ -108,8 +107,9 @@ time to reset the demo data.
 npm run backup
 ```
 
-Writes JSON for every table into `backups/YYYY-MM-DD/` (git-ignored, contains
-member data — keep it somewhere private). For a full SQL dump:
+Writes every table and the login emails into `backups/YYYY-MM-DD/`, and photos, logos
+and payment screenshots into `backups/files/` (only new or changed ones download).
+The folder is git-ignored and contains member data: copy it somewhere private. For a full SQL dump:
 `supabase db dump --linked -f backups/schema.sql` and
 `supabase db dump --linked --data-only -f backups/data.sql`.
 

@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { phoneRequired, rupeesOptional, toRupees } from '@/features/app/fields'
 import { toStoragePhonePK } from '@/lib/format'
-import type { Gender, PaymentMethod } from '@/types/database'
+import type { Gender } from '@/types/database'
 
 export const GENDERS = ['male', 'female', 'other'] as const
 export const METHODS = ['cash', 'jazzcash', 'easypaisa', 'bank', 'raast', 'other'] as const
@@ -57,5 +57,3 @@ export function memberFieldsToRow(v: MemberFieldsValues) {
     trainer_id: v.trainer_id || null,
   }
 }
-
-export type Method = PaymentMethod

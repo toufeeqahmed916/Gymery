@@ -47,7 +47,7 @@ const TABLES = [
   ],
   ...['plans', 'addons', 'members', 'memberships', 'freezes', 'invoices', 'payments', 'checkins'],
   ...['leads', 'message_templates', 'message_queue', 'pt_packages', 'pt_sales', 'pt_sessions'],
-  ...['workout_plans', 'diet_plans', 'measurements', 'expenses', 'v_member_status', 'v_dues'],
+  ...['workout_plans', 'diet_plans', 'measurements', 'expenses', 'v_member_status'],
 ]
 
 console.log('A stranger with the public key')
